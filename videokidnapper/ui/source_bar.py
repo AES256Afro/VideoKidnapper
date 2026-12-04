@@ -29,9 +29,11 @@ from videokidnapper.utils import settings
 
 NO_COOKIES_CHOICE = "(no cookies)"
 COOKIE_FILE_CHOICE = "Cookies file…"
-# Used when yt-dlp can't be imported to ask which browsers it reads.
-_FALLBACK_BROWSERS = ("brave", "chrome", "chromium", "edge", "firefox", "opera",
-                      "safari", "vivaldi")
+# yt_dlp.cookies.SUPPORTED_BROWSERS, copied: importing yt-dlp to build the
+# Import page cost every launch about 50 ms and 16 MB. A test keeps the two
+# in step.
+COOKIE_BROWSERS = ("brave", "chrome", "chromium", "edge", "firefox", "opera",
+                   "safari", "vivaldi", "whale")
 
 
 def browser_choices(platform=None):
@@ -40,12 +42,7 @@ def browser_choices(platform=None):
     Safari only exists on macOS.
     """
     platform = platform or sys.platform
-    try:
-        # Imported here: yt-dlp is loaded lazily everywhere else too.
-        from yt_dlp.cookies import SUPPORTED_BROWSERS
-        browsers = set(SUPPORTED_BROWSERS)
-    except Exception:  # noqa: BLE001 - a broken yt-dlp must not break the page
-        browsers = set(_FALLBACK_BROWSERS)
+    browsers = set(COOKIE_BROWSERS)
     if platform != "darwin":
         browsers.discard("safari")
     return [NO_COOKIES_CHOICE, *sorted(browsers), COOKIE_FILE_CHOICE]

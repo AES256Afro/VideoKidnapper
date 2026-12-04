@@ -145,6 +145,6 @@ def srt_to_text_layers(entries, style_preset="Subtitle", frame_height=None):
             "position":  "(w-tw)/2:h-th-20",
             "box":       True,
             "boxcolor":  "black@0.6",
-            "boxborderw": 8,
+            "boxborderw": max(8, round(8 * fontsize / 24)),
         })
     return layers

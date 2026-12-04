@@ -961,7 +961,6 @@ class TrimTab(ctk.CTkFrame):
         self.format_var.set(preset["format"])
         settings.set("format", preset["format"])
         self.export_options.set_aspect(preset["aspect"])
-        self._update_export_enabled()
         self._update_size_estimate()
         self._mark_project_dirty()
         self._notify(f"Applied preset: {name}", "info")
@@ -977,7 +976,6 @@ class TrimTab(ctk.CTkFrame):
         self.format_var.set(value)
         settings.set("format", value)
         self._mark_platform_custom()
-        self._update_export_enabled()
         self._update_size_estimate()
         self._mark_project_dirty()
 
@@ -1249,7 +1247,7 @@ class TrimTab(ctk.CTkFrame):
             self._update_timecode()
             # An hour-long clip has a wider compact timecode; refit.
             self.after_idle(self._fit_transport)
-            self._update_export_enabled()
+            self._update_size_estimate()
             if not preserve_project:
                 self.current_project_path = None
                 self._project_dirty = False
@@ -1289,9 +1287,6 @@ class TrimTab(ctk.CTkFrame):
     def _update_duration_label(self, start, end):
         dur = max(0, end - start)
         self.duration_label.configure(text=f"Length  {seconds_to_hms(dur)}")
-
-    def _update_export_enabled(self):
-        self._update_size_estimate()
 
     def _update_size_estimate(self):
         if not self.video_path or not self.video_info or not hasattr(self, "timeline"):
@@ -1954,7 +1949,7 @@ class TrimTab(ctk.CTkFrame):
 
             # Show the frame at the playhead and refresh the overlay.
             self.player.show_frame(self.playhead)
-            self._update_export_enabled()
+            self._update_size_estimate()
         finally:
             self._restoring = False
 

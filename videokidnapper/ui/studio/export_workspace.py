@@ -318,11 +318,13 @@ class ExportWorkspace(ctk.CTkFrame):
         opts = ed.options
         has_video = bool(ed.video_path)
 
+        gathered = ed._gather_ranges() if has_video else []
         if has_video:
             start, end = ed.timeline.get_values()
+            saved = len(gathered) == len(ed.range_queue.get_ranges())
             self.selection_label.configure(
                 text=f"Selection   {seconds_to_hms(start)} → {seconds_to_hms(end)}"
-                     f"   ({end - start:.1f} s)")
+                     f"   ({end - start:.1f} s)" + ("   · saved below" if saved else ""))
         else:
             self.selection_label.configure(text="No video yet. Open one in Import.")
 
@@ -378,7 +380,8 @@ class ExportWorkspace(ctk.CTkFrame):
                                       else None, ext)
         self.naming_example.configure(text=f"e.g.  {example}" if example else "")
 
-        count = len(ranges) + (1 if has_video else 0)
+        # The export's own list: a selection already saved counts once.
+        count = len(gathered)
         joined = bool(opts.concat_var.get()) and count > 1 and fmt == "MP4"
         files = "1 file" if joined or count == 1 else f"{count} files"
         lines = [f"{fmt} · {quality} · {files}"]

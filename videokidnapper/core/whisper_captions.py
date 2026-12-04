@@ -82,12 +82,12 @@ def extract_audio_segment(video_path, start=None, end=None, ffmpeg=None):
     wav_path = _mkstemp_path(".wav")
     cmd = [ffmpeg, "-hide_banner", "-loglevel", "error", "-y"]
     if start is not None:
-        cmd += ["-ss", str(max(0.0, float(start)))]
+        cmd += ["-ss", f"{max(0.0, float(start)):.6f}"]
     cmd += ["-i", str(video_path)]
     if end is not None and start is not None:
-        cmd += ["-t", str(max(0.01, float(end) - float(start)))]
+        cmd += ["-t", f"{max(0.01, float(end) - float(start)):.6f}"]
     elif end is not None:
-        cmd += ["-t", str(max(0.01, float(end)))]
+        cmd += ["-t", f"{max(0.01, float(end)):.6f}"]
     cmd += [
         "-vn",                  # drop video
         "-ac", "1",             # mono

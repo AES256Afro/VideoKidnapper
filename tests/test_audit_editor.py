@@ -75,3 +75,55 @@ def test_a_downloaded_videos_link_is_saved_in_the_project(tmp_path):
     source = TrimTab._project_document(ed)["source"]
     assert source["title"] == "Cat video"
     assert source["url"] == "https://www.youtube.com/watch?v=abc"
+
+
+class _Var:
+    def __init__(self, value=None):
+        self.value = value
+
+    def set(self, value):
+        self.value = value
+
+    def get(self):
+        return self.value
+
+
+@pytest.mark.parametrize("short,outline,box,shadow", [
+    (540, 2, 8, 2), (1080, 4, 16, 4), (2160, 8, 32, 8),
+])
+def test_caption_outline_box_and_shadow_follow_the_frame(short, outline, box, shadow):
+    from videokidnapper.ui.text_layers import TextLayer
+
+    layer = E(master=E(frame_short_side=short), **{
+        name: _Var() for name in ("position_var", "size_var", "box_var",
+                                  "outline_var", "shadow_var", "color_var")})
+    TextLayer._on_style_change(layer, "Caption")
+    assert layer._borderw == outline
+    assert layer._shadow_offset == (shadow, shadow)
+    TextLayer._on_style_change(layer, "Subtitle")
+    assert layer._boxborderw == box
+
+
+def test_quick_export_button_is_rebuilt_only_when_it_changes(monkeypatch):
+    from videokidnapper import app as app_module
+
+    calls = []
+    btn = E(configure=lambda **kw: calls.append(kw))
+    monkeypatch.setattr(app_module.T, "set_enabled", lambda b, on: calls.append(on))
+    editor = E(options=E(audio_only_var=_Var(False)), format_var=_Var("MP4"),
+               quality_var=_Var("Medium"), video_path="clip.mp4")
+    fake = E(trim_tab=editor, quick_export_btn=btn)
+    for _ in range(5):
+        app_module.App._refresh_quick_export(fake)
+    assert len(calls) == 2
+    editor.quality_var.set("High")
+    app_module.App._refresh_quick_export(fake)
+    assert len(calls) == 4
+
+
+def test_seek_times_never_use_exponent_notation():
+    import inspect
+
+    from videokidnapper.core import playback, whisper_captions
+    for module in (playback, whisper_captions):
+        assert "str(max(" not in inspect.getsource(module)

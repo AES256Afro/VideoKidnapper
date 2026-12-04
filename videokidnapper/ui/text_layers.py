@@ -291,6 +291,7 @@ class TextLayer:
         # private fields so a round-trip doesn't normalise them away.
         self._borderw = 2
         self._shadow_offset = (2, 2)
+        self._boxborderw = 8
         self.time_slider = _TimeRange(
             0, max(self.video_duration, 0.1), command=self._on_time_change)
         # Motion path (meme-style tracked caption). While armed, dragging
@@ -374,13 +375,15 @@ class TextLayer:
         }.get(pos, "Bottom Center")
 
         self.position_var.set(pos_display)
-        self.size_var.set(str(caption_size(
-            style.get("fontsize", 24),
-            getattr(self.master, "frame_short_side", 0))))
+        short = getattr(self.master, "frame_short_side", 0)
+        self.size_var.set(str(caption_size(style.get("fontsize", 24), short)))
+        # Outline, box padding and shadow are frame pixels too: scaled
+        # with the font, or they shrink to hairlines on 4K.
+        self._borderw = caption_size(int(style.get("borderw", 0) or 2), short)
+        self._boxborderw = caption_size(int(style.get("boxborderw", 8)), short)
+        self._shadow_offset = (caption_size(2, short),) * 2
         self.box_var.set(style.get("box", False))
         self.outline_var.set(int(style.get("borderw", 0) or 0) > 0)
-        if int(style.get("borderw", 0) or 0) > 0:
-            self._borderw = int(style["borderw"])
         self.shadow_var.set(
             bool(style.get("shadowx") or style.get("shadowy")))
 
@@ -483,6 +486,7 @@ class TextLayer:
             "fontcolor": fontcolor,
             "position": pos_expr,
             "box": self.box_var.get(),
+            "boxborderw": self._boxborderw,
             "bold": bool(self.bold_var.get()),
             "italic": bool(self.italic_var.get()),
             "borderw": self._borderw if self.outline_var.get() else 0,
@@ -522,6 +526,7 @@ class TextLayer:
         self.outline_var.set(borderw > 0)
         if borderw > 0:
             self._borderw = borderw
+        self._boxborderw = max(0, coerce_int(data.get("boxborderw", 8), 8))
         sx = coerce_int(data.get("shadowx", 0) or 0, 0)
         sy = coerce_int(data.get("shadowy", 0) or 0, 0)
         self.shadow_var.set(bool(sx or sy))

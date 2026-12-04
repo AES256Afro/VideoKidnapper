@@ -253,6 +253,18 @@ class BatchExportTab(ctk.CTkFrame):
         side = ctk.CTkFrame(page, fg_color=T.BG_SURFACE, corner_radius=T.RADIUS_LG,
                             border_width=1, border_color=T.BORDER)
         side.grid(row=0, column=1, sticky="new")
+        # Packed first, at the bottom: on a short window pack squeezes the
+        # last-packed widgets, and Run queue used to shrink to 1 px.
+        actions = ctk.CTkFrame(side, fg_color="transparent")
+        actions.pack(side="bottom", fill="x", padx=18, pady=(16, 18))
+        self.start_btn = button(actions, "Run queue", variant="primary", height=44,
+                                font=T.font(T.SIZE_LG, "bold"),
+                                command=self._start_batch)
+        self.start_btn.pack(fill="x")
+        self.stop_btn = button(actions, "Stop after this file", variant="secondary",
+                               height=34, font=T.font(T.SIZE_SM, "bold"),
+                               command=self._stop_batch, state="disabled")
+        self.stop_btn.pack(fill="x", pady=(8, 0))
         ctk.CTkLabel(side, text="Settings for every file", font=T.font(T.SIZE_XL, "bold"),
                      text_color=T.TEXT, anchor="w").pack(fill="x", padx=18, pady=(16, 4))
         C.hint(side, "A row's “Made for” choice overrides quality and frame "
@@ -289,16 +301,6 @@ class BatchExportTab(ctk.CTkFrame):
                text_color=T.ACCENT, font=T.font(T.SIZE_SM, "bold"),
                command=lambda: self._show_edit_clip()).pack(anchor="w", padx=12, pady=(2, 0))
 
-        actions = ctk.CTkFrame(side, fg_color="transparent")
-        actions.pack(fill="x", padx=18, pady=(16, 18))
-        self.start_btn = button(actions, "Run queue", variant="primary", height=44,
-                                font=T.font(T.SIZE_LG, "bold"),
-                                command=self._start_batch)
-        self.start_btn.pack(fill="x")
-        self.stop_btn = button(actions, "Stop after this file", variant="secondary",
-                               height=34, font=T.font(T.SIZE_SM, "bold"),
-                               command=self._stop_batch, state="disabled")
-        self.stop_btn.pack(fill="x", pady=(8, 0))
 
         self._quality_changed(self.quality_var.get())
         self._refresh_inherited()

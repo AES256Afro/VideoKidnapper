@@ -4,7 +4,6 @@
 export inherits from Edit, project files and the export folder, GIF loop
 counts, the cookie browser list, segmented controls and disabled buttons."""
 
-import sys
 
 import pytest
 
@@ -157,10 +156,10 @@ def test_cookie_browsers_include_safari_on_macos_only():
     assert mac[0] == NO_COOKIES_CHOICE and mac[-1] == COOKIE_FILE_CHOICE
 
 
-def test_cookie_browsers_fall_back_when_yt_dlp_is_missing(monkeypatch):
-    monkeypatch.setitem(sys.modules, "yt_dlp.cookies", None)
-    choices = browser_choices("darwin")
-    assert {"safari", "chromium", "vivaldi", "chrome"} <= set(choices)
+def test_cookie_browsers_match_yt_dlp():
+    cookies = pytest.importorskip("yt_dlp.cookies")
+    from videokidnapper.ui.source_bar import COOKIE_BROWSERS
+    assert set(COOKIE_BROWSERS) == set(cookies.SUPPORTED_BROWSERS)
 
 
 # -- Segmented controls ------------------------------------------------------

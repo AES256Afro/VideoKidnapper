@@ -203,7 +203,7 @@ def _display_rotation(stream):
 
 
 def extract_frame(input_path, timestamp_seconds, max_height=None):
-    """Pull a single PNG-encoded frame at ``timestamp_seconds``.
+    """Pull a single frame at ``timestamp_seconds`` (sent as PPM).
 
     Used by the preview cache and thumbnail strip. Returns a PIL
     ``Image`` or ``None`` on failure. No exception on missing frames —
@@ -231,7 +231,9 @@ def extract_frame(input_path, timestamp_seconds, max_height=None):
         cmd += ["-vf", vf]
     cmd += [
         "-f", "image2pipe",
-        "-vcodec", "png",
+        # PPM, not PNG: the frame is decoded again at once, and PNG's
+        # compression cost 25 to 35% of every scrubbed frame.
+        "-vcodec", "ppm",
         "-",
     ]
     result = subprocess.run(cmd, capture_output=True, timeout=10, **_run_kwargs())
