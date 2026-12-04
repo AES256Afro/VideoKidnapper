@@ -71,6 +71,18 @@ a = Analysis(
     cipher=block_cipher,
     noarchive=False,
 )
+
+# imageio-ffmpeg ships its own ffmpeg (68 MB in 0.8). The player hands it
+# the app's ffmpeg through IMAGEIO_FFMPEG_EXE (core/playback.py), and
+# without its copy imageio-ffmpeg falls back to the ffmpeg on PATH, so
+# the copy is dead weight. It took the .deb past the APT repo's limit.
+def _not_imageio_ffmpeg_binary(entry):
+    return not entry[0].replace("\\", "/").startswith("imageio_ffmpeg/binaries/")
+
+
+a.datas = [e for e in a.datas if _not_imageio_ffmpeg_binary(e)]
+a.binaries = [e for e in a.binaries if _not_imageio_ffmpeg_binary(e)]
+
 pyz = PYZ(a.pure, a.zipped_data, cipher=block_cipher)
 
 exe = EXE(

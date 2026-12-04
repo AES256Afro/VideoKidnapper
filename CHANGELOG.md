@@ -45,6 +45,7 @@ All notable changes to this project are documented here. The format is based on 
 - **Installing a missing package from inside a virtual environment works** (no `--user`).
 - **A settings file that cannot be saved is reported once** in the log instead of failing silently.
 - Hardened several file and network paths, and raised the minimum yt-dlp version. Pillow 13 is now required on Python 3.11 and newer (all the built apps), which picks up its security fixes.
+- The built apps no longer include imageio-ffmpeg's own copy of FFmpeg (50 to 70 MB), which the app never used: the player runs the same FFmpeg as the export.
 
 ## [1.9.2] — 2026-10-26
 
