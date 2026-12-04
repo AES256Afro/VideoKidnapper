@@ -9,6 +9,7 @@ app over preferences.
 
 import json
 import os
+import sys
 import tempfile
 import threading
 import time
@@ -228,6 +229,9 @@ def _drop_mistyped(data):
     return data
 
 
+_write_failure_reported = False
+
+
 def _write(data):
     """Atomically persist ``data`` as JSON.
 
@@ -256,8 +260,15 @@ def _write(data):
                 os.unlink(tmp_path)
             except OSError:
                 pass
-    except OSError:
-        pass
+            raise
+    except OSError as exc:
+        # Once per run: otherwise every change and history entry vanished
+        # without a trace when the folder was read-only or locked.
+        global _write_failure_reported
+        if not _write_failure_reported:
+            _write_failure_reported = True
+            print(f"Settings could not be saved to {_SETTINGS_PATH}: {exc}",
+                  file=sys.stderr)
 
 
 def _replace_with_retry(source, target):

@@ -8,6 +8,7 @@ without importing Tk, so the CLI checked nothing.
 
 from pathlib import Path
 
+from videokidnapper.core.ffmpeg.probe import ProbeUnavailable
 from videokidnapper.core.ffmpeg_backend import get_video_info
 
 # Shortest selection or saved range: the gap the timeline keeps between
@@ -36,12 +37,19 @@ def export_output_ok(path, audio_only=False):
     a saved range past the end of the video) and leaves a stub behind: a
     few hundred bytes with no streams, or a millisecond of sound and no
     picture. That used to be reported as a successful export.
+
+    Callers delete the file when this is False, so False means the probe
+    saw no usable stream or could not parse the file. When ffprobe could
+    not run at all (a timeout on a slow drive, blocked by antivirus) the
+    file is kept: unchecked, not empty.
     """
     try:
         if Path(path).stat().st_size <= 0:
             return False
         info = get_video_info(path)
-    except Exception:
+    except ProbeUnavailable:
+        return True
+    except Exception:  # noqa: BLE001 - unreadable output is a failed export
         return False
     if audio_only:
         return bool(info.get("has_audio")) and info.get("duration", 0) > 0

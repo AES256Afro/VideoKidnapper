@@ -39,6 +39,7 @@ import tkinter.font as tkfont
 import customtkinter as ctk
 from PIL import Image, ImageDraw, ImageTk
 
+from videokidnapper.core.export_checks import MIN_SELECTION_S
 from videokidnapper.ui import theme as T
 
 
@@ -58,7 +59,6 @@ HANDLE_W = 12           # width of the trim handles' tabs on the media lanes
 MEDIA_LANES = ("video", "audio")
 DRAG_SLOP_PX = 3        # a press that moves less than this is a click
 MIN_CLIP_S = 0.1        # shortest a clip can be resized to
-MIN_SELECTION_S = 0.05  # shortest selection a drag can make
 FADE_OUTSIDE = 0.62     # how far the cut-away video and audio fade out
 TICK_STEPS = (0.1, 0.2, 0.5, 1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 1800)
 MAX_ZOOM = 40.0

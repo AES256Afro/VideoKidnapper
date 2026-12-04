@@ -496,14 +496,18 @@ def test_ruler_ticks_are_exact_multiples():
 # F3 / D8: imported captions are sized to the frame
 # ---------------------------------------------------------------------------
 
-@pytest.mark.parametrize("height, size", [
-    (None, 24), (0, 24), (240, 16), (720, 32), (1080, 49), (2160, 97),
+@pytest.mark.parametrize("short, size, box", [
+    (None, 24, 8), (0, 24, 8), (360, 24, 8), (720, 32, 11), (1080, 48, 16), (2160, 96, 32),
 ])
-def test_imported_captions_scale_with_the_frame(height, size):
+def test_imported_captions_scale_with_the_frame(short, size, box):
+    """Same rule as a typed Subtitle caption, so restyling keeps the size."""
+    from videokidnapper.config import caption_size
     from videokidnapper.utils.srt_parser import srt_to_text_layers
     entries = [{"text": "hi", "start": 0.0, "end": 1.0}]
-    kwargs = {} if height is None else {"frame_height": height}
-    assert srt_to_text_layers(entries, **kwargs)[0]["fontsize"] == size
+    kwargs = {} if short is None else {"frame_short_side": short}
+    layer = srt_to_text_layers(entries, **kwargs)[0]
+    assert (layer["fontsize"], layer["boxborderw"]) == (size, box)
+    assert layer["fontsize"] == caption_size(24, short or 0)
 
 
 def test_a_shared_project_keeps_the_link_but_not_its_tokens(tmp_path):
@@ -525,3 +529,32 @@ def test_a_caption_font_name_is_never_a_path(tmp_path, name):
     (tmp_path / "arial.ttf").write_bytes(b"x")
     found = _find_font_path(name, fonts_dir=str(tmp_path))
     assert Path(found).parent == tmp_path
+
+
+def test_pip_leaves_out_user_inside_a_virtualenv(monkeypatch):
+    from videokidnapper.utils import prereq_check
+    monkeypatch.setattr(prereq_check, "in_virtualenv", lambda: True)
+    assert "--user" not in prereq_check.pip_command("yt-dlp", upgrade=True)
+    monkeypatch.setattr(prereq_check, "in_virtualenv", lambda: False)
+    assert "--user" in prereq_check.pip_command("yt-dlp")
+
+
+def test_a_probe_failure_keeps_the_export(tmp_path, monkeypatch):
+    from videokidnapper.core import export_checks
+    from videokidnapper.core.ffmpeg.probe import ProbeError, ProbeUnavailable
+    out = tmp_path / "out.mp4"
+    out.write_bytes(b"x" * 100)
+
+    def timeout(_path):
+        raise ProbeUnavailable("ffprobe timed out")
+
+    monkeypatch.setattr(export_checks, "get_video_info", timeout)
+    assert export_checks.export_output_ok(out) is True
+    monkeypatch.setattr(export_checks, "get_video_info", lambda p: {"has_video": False})
+    assert export_checks.export_output_ok(out) is False
+
+    def garbage(_path):
+        raise ProbeError("ffprobe exited 1")
+
+    monkeypatch.setattr(export_checks, "get_video_info", garbage)
+    assert export_checks.export_output_ok(out) is False

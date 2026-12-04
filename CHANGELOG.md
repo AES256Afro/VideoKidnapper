@@ -28,6 +28,18 @@ All notable changes to this project are documented here. The format is based on 
 - **Smaller fixes:** the timeline ruler reads 1:00 instead of 0:60; time boxes keep milliseconds; the waveform lines up when the audio is shorter than the video; the preview shows the last frame at the very end; a caption font whose path has an apostrophe is the font the export uses; settings are not wiped when the settings file cannot be read.
 - **CLI:** a range outside the video exits with an error instead of writing an empty file, a failed export exits 1, exports are named after the input, and opening a file with the app opens it in the window.
 - **A pip install plays the preview with sound** at full speed: the playback dependencies are now installed with it.
+- **The Export page counts what will be exported**, and the Selection row says when the selection is already saved below.
+- **Caption outlines, boxes and shadows scale with the frame**, so they no longer look thin on 1080p and 4K.
+- **Batch: Run queue and Stop stay visible** on short windows.
+- **A range saved twice on purpose (A, B, A) is exported twice** in a join.
+- **← and → step one frame at 120 fps and above**; the preview no longer shows the wrong frame there.
+- **Screen recordings with an odd width or height export** instead of failing at the scale step.
+- **Typing in a time box and leaving it unchanged no longer seeks.**
+- **Parts left by a join that was interrupted are moved into the export folder** the next time you join, instead of staying in a hidden folder.
+- **The size estimate uses the clip's own frame rate**, so it matches the MP4 that comes out.
+- **An export is kept when ffprobe cannot be run to check it**; only an export that is checked and found empty is removed.
+- **Installing a missing package from inside a virtual environment works** (no `--user`).
+- **A settings file that cannot be saved is reported once** in the log instead of failing silently.
 - Hardened several file and network paths, and raised the minimum yt-dlp version.
 
 ## [1.9.2] — 2026-10-26

@@ -360,6 +360,22 @@ def default_ffmpeg_install_dir():
 # pip installs
 # ---------------------------------------------------------------------------
 
+def in_virtualenv():
+    return sys.prefix != getattr(sys, "base_prefix", sys.prefix)
+
+
+def pip_command(package, user=True, upgrade=False):
+    """The pip argv for ``package``. ``--user`` is left out in a virtualenv,
+    where pip refuses it and the install would always fail."""
+    cmd = [sys.executable, "-m", "pip", "install"]
+    if upgrade:
+        cmd.append("--upgrade")
+    if user and not in_virtualenv():
+        cmd.append("--user")
+    cmd.append(package)
+    return cmd
+
+
 def pip_install_streaming(package, line_cb=None, user=True, upgrade=False, timeout=600):
     """``pip install`` with each output line reported live via ``line_cb``.
 
@@ -372,12 +388,7 @@ def pip_install_streaming(package, line_cb=None, user=True, upgrade=False, timeo
             "pip is unavailable in the packaged app — Python packages are "
             "already bundled inside it. Only FFmpeg can need installing."
         )
-    cmd = [sys.executable, "-m", "pip", "install"]
-    if upgrade:
-        cmd.append("--upgrade")
-    if user:
-        cmd.append("--user")
-    cmd.append(package)
+    cmd = pip_command(package, user=user, upgrade=upgrade)
     if line_cb:
         line_cb("$ " + " ".join(cmd))
     lines = []
@@ -483,12 +494,7 @@ def describe_install_plan(keys):
 
 
 def pip_install(package, user=True, upgrade=False, timeout=240):
-    cmd = [sys.executable, "-m", "pip", "install"]
-    if upgrade:
-        cmd.append("--upgrade")
-    if user:
-        cmd.append("--user")
-    cmd.append(package)
+    cmd = pip_command(package, user=user, upgrade=upgrade)
     try:
         result = subprocess.run(
             cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=timeout,

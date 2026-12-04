@@ -321,7 +321,7 @@ class ExportWorkspace(ctk.CTkFrame):
         gathered = ed._gather_ranges() if has_video else []
         if has_video:
             start, end = ed.timeline.get_values()
-            saved = len(gathered) == len(ed.range_queue.get_ranges())
+            saved = ed.selection_is_saved()
             self.selection_label.configure(
                 text=f"Selection   {seconds_to_hms(start)} → {seconds_to_hms(end)}"
                      f"   ({end - start:.1f} s)" + ("   · saved below" if saved else ""))

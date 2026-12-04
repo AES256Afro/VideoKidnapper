@@ -21,6 +21,11 @@ class ProbeError(RuntimeError):
     """ffprobe failed to read the file (missing binary, bad media, timeout)."""
 
 
+class ProbeUnavailable(ProbeError):
+    """ffprobe could not do its job at all (missing, blocked, timed out):
+    nothing is known about the file, which may be fine."""
+
+
 _info_cache = {}
 _info_lock = threading.Lock()
 
@@ -77,12 +82,12 @@ def _probe(input_path):
             cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=10, **_run_kwargs(),
         )
     except FileNotFoundError as exc:
-        raise ProbeError(f"ffprobe not found on PATH: {exc}") from exc
+        raise ProbeUnavailable(f"ffprobe not found on PATH: {exc}") from exc
     except OSError as exc:
         # Blocked by antivirus, no permission to run it, and the like.
-        raise ProbeError(f"ffprobe could not run: {exc}") from exc
+        raise ProbeUnavailable(f"ffprobe could not run: {exc}") from exc
     except subprocess.TimeoutExpired as exc:
-        raise ProbeError(
+        raise ProbeUnavailable(
             f"ffprobe timed out after 10s reading {input_path!r}",
         ) from exc
     if result.returncode != 0:

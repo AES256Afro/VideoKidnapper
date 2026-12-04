@@ -121,7 +121,14 @@ class RangeStore:
         if self._on_change:
             self._on_change()
 
+    def contains(self, rng, tolerance=1e-3):
+        """True when a saved range starts and ends within ``tolerance`` of ``rng``."""
+        return any(abs(rng[0] - s) <= tolerance and abs(rng[1] - e) <= tolerance
+                   for s, e in self._ranges)
+
     def add_range(self, start, end):
+        # The same range may be saved twice on purpose: A, B, A joins into
+        # a clip that repeats A.
         if end - start < self.MIN_LENGTH:
             return False
         self._ranges.append((float(start), float(end)))
@@ -1304,6 +1311,7 @@ class TrimTab(ctk.CTkFrame):
             self.video_info.get("width", 0),
             self.video_info.get("height", 0),
             audio_only=opts.get("audio_only"),
+            source_fps=self.video_info.get("fps"),
         )
         self.size_estimate_text = f"about {human_bytes(est)}"
         self.size_estimate_bytes = est
@@ -1547,7 +1555,7 @@ class TrimTab(ctk.CTkFrame):
             return 0
         first = len(self.text_layers.layers)
         self.text_layers.import_srt_layers(srt_to_text_layers(
-            inside, frame_height=self.text_layers.frame_short_side or None))
+            inside, frame_short_side=self.text_layers.frame_short_side))
         self.select_layer("text", first)
         message = f"Imported {len(inside)} {what}"
         if late:
@@ -2337,19 +2345,19 @@ class TrimTab(ctk.CTkFrame):
         added only when it is not already a saved range: Q then Export
         used to write the last part twice (or play it twice when joined).
         """
-        fps = coerce_float((self.video_info or {}).get("fps"), 30.0) or 30.0
-        tolerance = 0.5 / fps
-
-        def same(a, b):
-            return abs(a[0] - b[0]) <= tolerance and abs(a[1] - b[1]) <= tolerance
-
-        ranges = []
-        candidates = list(self.range_queue.get_ranges())
-        candidates.append(tuple(self.timeline.get_values()))
-        for rng in candidates:
-            if not any(same(rng, kept) for kept in ranges):
-                ranges.append(rng)
+        ranges = list(self.range_queue.get_ranges())
+        if not self.selection_is_saved():
+            ranges.append(tuple(self.timeline.get_values()))
         return ranges
+
+    def _same_range_tolerance(self):
+        """Half a frame: two ranges this close cut the same frames."""
+        fps = coerce_float((self.video_info or {}).get("fps"), 30.0) or 30.0
+        return 0.5 / fps
+
+    def selection_is_saved(self):
+        return self.range_queue.contains(tuple(self.timeline.get_values()),
+                                         self._same_range_tolerance())
 
     def _show_export_progress(self):
         """Bring the Export workspace's "This project" page into view."""
@@ -2439,24 +2447,32 @@ class TrimTab(ctk.CTkFrame):
                 export_parts(output_dir)
                 return
             Path(output_dir).mkdir(parents=True, exist_ok=True)
+            # A crash or forced quit mid-join skips the cleanup below and
+            # strands finished parts in a hidden folder: bring them out now.
+            for stranded in Path(output_dir).glob(".joining-*"):
+                if stranded.is_dir():
+                    keep_parts(stranded)
             parts_dir = Path(tempfile.mkdtemp(prefix=".joining-", dir=output_dir))
             try:
                 export_parts(parts_dir)
             finally:
-                # Whatever is still here finished but was not joined
-                # (Stop, a failed clip or join, a failed move): keep it
-                # in the export folder. Never delete a finished clip.
-                for leftover in sorted(parts_dir.iterdir()):
-                    try:
-                        shutil.move(str(leftover), str(generate_export_path(
-                            "trim", ext, base_dir=output_dir,
-                            source_name=source_title)))
-                    except OSError:
-                        pass
+                keep_parts(parts_dir)
+
+        def keep_parts(parts_dir):
+            """Move what is left in a join's scratch folder (finished but not
+            joined: Stop, a failed clip or join, a failed move) to the export
+            folder, then remove the folder. Never delete a finished clip."""
+            for leftover in sorted(parts_dir.iterdir()):
                 try:
-                    parts_dir.rmdir()
+                    shutil.move(str(leftover), str(generate_export_path(
+                        "trim", leftover.suffix.lstrip("."), base_dir=output_dir,
+                        source_name=leftover.stem)))
                 except OSError:
                     pass
+            try:
+                parts_dir.rmdir()
+            except OSError:
+                pass
 
         def export_parts(parts_dir):
             produced = []

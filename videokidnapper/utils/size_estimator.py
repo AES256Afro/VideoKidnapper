@@ -9,7 +9,7 @@ surprised.
 
 from typing import Tuple
 
-from videokidnapper.config import PRESETS, fit_short_side
+from videokidnapper.config import PRESETS, export_fps, fit_short_side
 
 
 def _scaled_resolution(
@@ -37,13 +37,13 @@ def estimate_gif_bytes(
 
 def estimate_mp4_bytes(
     duration_s: float, preset_name: str,
-    input_width: int, input_height: int,
+    input_width: int, input_height: int, source_fps: object = None,
 ) -> int:
     preset = PRESETS[preset_name]
     w, h = _scaled_resolution(preset_name, input_width, input_height)
-    # The real rate is the source's when lower; the cap errs high, as
-    # the module docstring wants.
-    fps = preset["video_fps"]
+    # The rate the export uses; the cap alone doubled a 30 fps clip's
+    # estimate at High and set off the Discord warning for nothing.
+    fps = export_fps(preset_name, source_fps)
     crf = preset["video_crf"]
     # Rough CRF-to-bitrate-per-pixel curve tuned against libx264 defaults.
     # Lower CRF = higher quality = bigger file.
@@ -60,7 +60,7 @@ def estimate_mp3_bytes(duration_s: float) -> int:
 def estimate_bytes(
     duration_s: float, preset_name: str, fmt: str,
     input_width: int, input_height: int,
-    audio_only: bool = False,
+    audio_only: bool = False, source_fps: object = None,
 ) -> int:
     if duration_s <= 0:
         return 0
@@ -68,7 +68,8 @@ def estimate_bytes(
         return estimate_mp3_bytes(duration_s)
     if fmt.upper() == "GIF":
         return estimate_gif_bytes(duration_s, preset_name, input_width, input_height)
-    return estimate_mp4_bytes(duration_s, preset_name, input_width, input_height)
+    return estimate_mp4_bytes(duration_s, preset_name, input_width, input_height,
+                              source_fps)
 
 
 def human_bytes(n: int) -> str:

@@ -52,8 +52,10 @@ def _build_scale_filter(preset_name, input_width=None, input_height=None):
         if input_width >= input_height:
             return f"scale=-2:{target}"
         return f"scale={target}:-2"
-    return (f"scale='if(gte(iw,ih),-2,min(iw,{target}))'"
-            f":'if(gte(iw,ih),min(ih,{target}),-2)'")
+    # The kept side rounded down to even: libx264 refuses an odd side,
+    # which a 1280x701 screen recording has.
+    return (f"scale='if(gte(iw,ih),-2,trunc(min(iw,{target})/2)*2)'"
+            f":'if(gte(iw,ih),trunc(min(ih,{target})/2)*2,-2)'")
 
 
 def _build_crop_filter(crop, info):

@@ -165,8 +165,12 @@ class TimeField(ctk.CTkFrame):
         self.entry.bind("<KeyRelease>", lambda _e: self._check())
 
     def _fire(self, _event=None):
-        if self.command:
-            self.command(self.var.get())
+        # Only a change: clicking in and out of the box moved the playhead
+        # and marked a saved project as changed.
+        text = self.var.get()
+        if self.command and text != getattr(self, "_shown", None):
+            self._shown = text
+            self.command(text)
         self._check()
 
     def _check(self):
@@ -182,6 +186,7 @@ class TimeField(ctk.CTkFrame):
 
     def set_value(self, value):
         self.var.set(value)
+        self._shown = self.var.get()
         self.entry.configure(border_color=T.BORDER_STRONG)
 
     def get_value(self):

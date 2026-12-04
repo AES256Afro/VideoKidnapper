@@ -488,3 +488,17 @@ def test_slow_capture_reports_the_real_rate(monkeypatch, tmp_path):
     assert encode.frames_to_video(str(folder), fps, "Medium", str(out))
     # Encoded at the asked-for 15 fps it came out about a third as long.
     assert abs(_stream_duration(out, "v:0") - wall) < 0.3
+
+
+@pytest.mark.skipif(not shutil.which("ffmpeg"), reason="needs ffmpeg")
+@pytest.mark.parametrize("size", ["1280x701", "701x1280"])
+def test_an_odd_screen_size_scales_to_an_even_one(tmp_path, size):
+    """Without a frame size the scale expression keeps the short side
+    under the cap; an odd one made libx264 refuse a screen recording."""
+    from videokidnapper.core.ffmpeg.filters import _build_scale_filter
+    out = tmp_path / "o.mp4"
+    result = subprocess.run(
+        ["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", f"color=c=red:s={size}:d=0.2",
+         "-vf", _build_scale_filter("High"), "-c:v", "libx264", "-pix_fmt", "yuv420p", str(out)],
+        capture_output=True, text=True)
+    assert result.returncode == 0, result.stderr

@@ -51,6 +51,23 @@ def fit_short_side(width: int, height: int,
     return short_side, max(2, int(height * short_side / width / 2 + 0.5) * 2)
 
 
+def export_fps(preset: "str | Preset", source_fps: object = None) -> float:
+    """An MP4's frame rate: the source's own, capped by the preset (a
+    name or a ``Preset``).
+
+    An unknown or nonsense source rate gives the cap. The export and the
+    size estimate both use this, so they agree.
+    """
+    cap = float((PRESETS[preset] if isinstance(preset, str) else preset)["video_fps"])
+    if not isinstance(source_fps, (int, float, str)):
+        return cap
+    try:
+        fps = float(source_fps)
+    except ValueError:
+        return cap
+    return fps if 0 < fps <= cap else cap
+
+
 def preset_summary(name: str) -> str:
     """One line for the Quality hint: "720p · MP4 up to 30 fps · GIF 15 fps"."""
     p = PRESETS[name]

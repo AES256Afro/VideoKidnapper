@@ -511,3 +511,42 @@ def test_shortcuts_wait_while_a_dialog_holds_the_grab():
     fake.grab_current = lambda: None
     assert App._shortcut(fake, E(widget=None), "keyboard_open") == "break"
     assert opened == [True]
+
+
+def test_parts_stranded_by_a_crashed_join_are_brought_out(root, editor, clip, tmp_path,
+                                                         monkeypatch):
+    """A forced quit mid-join leaves parts in a hidden .joining-* folder;
+    the next joined export moves them into the export folder."""
+    from videokidnapper.ui import trim_tab as tt
+
+    out = tmp_path / "out"
+    stranded = out / ".joining-old"
+    stranded.mkdir(parents=True)
+    shutil.copy(clip, stranded / "Cat video.mp4")
+    dialogs = []
+
+    def fake_trim(path, start, end, preset, output_path, **_kw):
+        shutil.copy(clip, output_path)
+        return output_path
+
+    monkeypatch.setattr(editor.export_progress, "begin",
+                        lambda *a, **k: dialogs.append(_Dialog()) or dialogs[-1])
+    monkeypatch.setattr(tt, "trim_to_video", fake_trim)
+    monkeypatch.setattr(tt, "concat_clips_with_transition",
+                        lambda parts, out_path, **_kw: shutil.copy(parts[0], out_path) and out_path)
+    monkeypatch.setattr(editor, "_notify", lambda *_a: None)
+    editor.format_var.set("MP4")
+    editor.options.audio_only_var.set(False)
+    editor.options.concat_var.set(True)
+    editor.options.output_folder_var.set(str(out))
+    editor.range_queue.set_ranges([(0.1, 0.4), (0.5, 0.8)])
+    try:
+        editor._export()
+        _run_until(root, lambda: dialogs[0].done or dialogs[0].failed)
+    finally:
+        editor.options.concat_var.set(False)
+        editor.range_queue.set_ranges([])
+
+    names = sorted(f.name for f in out.iterdir())
+    assert not stranded.exists()
+    assert "Cat video.mp4" in names

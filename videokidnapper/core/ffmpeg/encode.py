@@ -20,7 +20,7 @@ codes).
 import subprocess
 from pathlib import Path
 
-from videokidnapper.config import PRESETS
+from videokidnapper.config import PRESETS, export_fps
 from videokidnapper.core.ffmpeg._internals import (
     _encoder_preference, _encoder_quality_args, _get_ffmpeg,
     _log_ffmpeg_failure, _mkstemp_path, _parse_progress, _run_kwargs,
@@ -61,14 +61,7 @@ def _video_rate(preset, source_fps):
     clip lost every other frame and looked choppy next to the preview.
     An unknown or nonsense source rate falls back to the cap.
     """
-    cap = preset["video_fps"]
-    try:
-        fps = float(source_fps)
-    except (TypeError, ValueError):
-        return str(cap)
-    if not 0 < fps <= cap:
-        return str(cap)
-    return f"{fps:.3f}".rstrip("0").rstrip(".")
+    return f"{export_fps(preset, source_fps):.3f}".rstrip("0").rstrip(".")
 
 
 def _output_duration(start, end, speed):

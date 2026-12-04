@@ -18,8 +18,11 @@ def _editor(saved, selection, fps=30.0):
     store = RangeStore()
     for start, end in saved:
         store.add_range(start, end)
-    return E(range_queue=store, timeline=E(get_values=lambda: selection),
-             video_info={"fps": fps})
+    ed = E(range_queue=store, timeline=E(get_values=lambda: selection),
+           video_info={"fps": fps})
+    ed._same_range_tolerance = lambda: TrimTab._same_range_tolerance(ed)
+    ed.selection_is_saved = lambda: TrimTab.selection_is_saved(ed)
+    return ed
 
 
 def test_q_then_export_does_not_repeat_the_last_range():
@@ -149,3 +152,41 @@ def test_the_system_player_never_gets_a_non_video(monkeypatch):
     TrimTab._play_in_system(E(video_path="/x/lure.hta"))
     TrimTab._play_in_system(E(video_path="/x/clip.mp4"))
     assert opened == ["/x/clip.mp4"]
+
+
+def test_a_range_saved_twice_is_exported_twice():
+    """A, B, A on purpose: a joined clip that repeats A keeps the repeat."""
+    ed = _editor([(1.0, 2.0), (5.0, 6.0), (1.0, 2.0)], (1.0, 2.0))
+    assert TrimTab._gather_ranges(ed) == [(1.0, 2.0), (5.0, 6.0), (1.0, 2.0)]
+
+
+def test_frames_of_a_120_fps_clip_never_share_a_cache_key(monkeypatch):
+    from videokidnapper.core import preview
+    preview.clear_cache()
+    calls = []
+    monkeypatch.setattr(preview, "extract_frame",
+                        lambda path, t, **_k: calls.append(t) or E(load=lambda: None))
+    for n in range(40):
+        preview.get_frame_at("clip.mp4", n / 120)
+    assert len(calls) == 40
+    preview.clear_cache()
+
+
+def test_export_page_asks_the_editor_whether_the_selection_is_saved():
+    ed = _editor([(1.0, 2.0)], (1.0, 2.0))
+    assert TrimTab.selection_is_saved(ed) is True
+    ed = _editor([(1.0, 2.0)], (3.0, 4.0))
+    assert TrimTab.selection_is_saved(ed) is False
+
+
+def test_a_time_box_fires_only_when_its_text_changes():
+    from videokidnapper.ui.studio.controls import TimeField
+    fired = []
+    box = E(var=_Var("00:00:02.000"), command=fired.append, _check=lambda: None)
+    box._shown = "00:00:02.000"
+    TimeField._fire(box)
+    assert fired == []
+    box.var.set("00:00:03.000")
+    TimeField._fire(box)
+    TimeField._fire(box)
+    assert fired == ["00:00:03.000"]
