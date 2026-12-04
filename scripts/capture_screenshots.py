@@ -8,9 +8,9 @@ writes the PNGs under ``assets/screenshots/``. Each shot runs in its own
 process with a throwaway settings file, so real settings, autosave and
 recent projects are never touched.
 
-Local/dev use only. Set VK_DEMO_VIDEO to point at a clip; otherwise this
-synthesizes a colourful Mandelbrot render (reads as real content, not
-test bars) into the build dir on first run.
+The clip in every shot is scripts/demo/big-buck-bunny-10s.mp4, ten
+seconds of Big Buck Bunny (Blender Foundation, CC BY 3.0; see
+scripts/demo/README.md). Set VK_DEMO_VIDEO to use another clip.
 
     python scripts/capture_screenshots.py              # every shot
     python scripts/capture_screenshots.py --shot NAME  # just one
@@ -30,30 +30,17 @@ SHOTS_DIR = ROOT / "assets" / "screenshots"
 SHOTS_DIR.mkdir(parents=True, exist_ok=True)
 
 DEMO_VIDEO = Path(os.environ.get(
-    "VK_DEMO_VIDEO", str(ROOT / "build" / "demo-clip.mp4")))
+    "VK_DEMO_VIDEO", str(ROOT / "scripts" / "demo" / "big-buck-bunny-10s.mp4")))
 WINDOW = "1440x900+40+40"
 _DISPLAY_FOLDER = (r"C:\Users\you\Videos\Clips" if os.name == "nt"
                    else "/home/you/Videos/Clips")
 
 
 def ensure_demo():
-    """Synthesize a good-looking demo clip if one isn't supplied."""
     if DEMO_VIDEO.exists():
         return True
-    from videokidnapper.utils.ffmpeg_check import find_ffmpeg
-    ff = find_ffmpeg()
-    if not ff:
-        print("No ffmpeg found and no VK_DEMO_VIDEO set.")
-        return False
-    DEMO_VIDEO.parent.mkdir(parents=True, exist_ok=True)
-    subprocess.run([
-        str(ff), "-y", "-v", "error",
-        "-f", "lavfi", "-i", "mandelbrot=size=1280x720:rate=24",
-        "-f", "lavfi", "-i", "sine=frequency=220:duration=8",
-        "-t", "8", "-c:v", "libx264", "-pix_fmt", "yuv420p",
-        "-c:a", "aac", str(DEMO_VIDEO),
-    ], check=True)
-    return True
+    print(f"Demo clip not found: {DEMO_VIDEO}")
+    return False
 
 
 def _window_bounds(window):
@@ -123,7 +110,30 @@ def load_demo(app):
     editor = app.trim_tab
     editor._load_path(str(DEMO_VIDEO))
     wait_for_editor_assets(app, editor)
+    _set_media_thumbnail(editor)
     return editor
+
+
+def _set_media_thumbnail(editor):
+    """Fill the media card's thumbnail on the Tk thread.
+
+    The app fetches it on a worker that hands it back with ``after()``,
+    which Tkinter only accepts from another thread while ``mainloop()``
+    runs. These scripts pump the window with ``update()`` instead, so the
+    hand-off is dropped and the card stays blank. The running app is not
+    affected.
+    """
+    import customtkinter as ctk
+
+    from videokidnapper.core.preview import get_frame_at
+    frame = get_frame_at(str(DEMO_VIDEO), 1.0, max_height=72)
+    if frame is None:
+        return
+    frame = frame.copy()
+    frame.thumbnail((64, 36))
+    editor._media_thumb = ctk.CTkImage(light_image=frame, dark_image=frame,
+                                       size=frame.size)
+    editor.media_thumb.configure(image=editor._media_thumb)
 
 
 def add_caption(editor, text, start=None):
@@ -153,14 +163,14 @@ def shot_studio_loaded():
     """Edit with saved ranges, a caption and the full timeline."""
     app = new_app()
     editor = load_demo(app)
-    editor._apply_selection(1.2, 4.5)
+    editor._apply_selection(1.2, 4.2)
     editor._queue_range()
-    editor._apply_selection(4.6, 6.8)
+    editor._apply_selection(4.4, 9.8)
     editor._queue_range()
-    editor._apply_selection(1.2, 4.5)
-    add_caption(editor, "POV: you found the\nperfect clip", start=2.0)
+    editor._apply_selection(1.2, 4.2)
+    add_caption(editor, "When the coffee\nkicks in", start=2.0)
     editor.inspector.show("clip")
-    editor._seek(2.6)
+    editor._seek(3.4)
     pump(app, 0.6)
     grab(app, "studio_loaded.png")
     app.destroy()
@@ -170,8 +180,8 @@ def shot_text_tools():
     """A multiline caption selected, with the Text inspector open."""
     app = new_app()
     editor = load_demo(app)
-    add_caption(editor, "First line\nSecond line\nThird line", start=1.0)
-    editor._seek(2.0)
+    add_caption(editor, "Morning stretch\nin progress", start=4.4)
+    editor._seek(5.4)
     pump(app, 0.6)
     grab(app, "studio_text.png")
     app.destroy()
@@ -182,12 +192,12 @@ def shot_studio_link():
     app = new_app()
     app.show_workspace("import")
     bar = app.trim_tab.download_bar
-    bar.receive_url("https://www.youtube.com/watch?v=dQw4w9WgXcQ")
+    bar.receive_url("https://www.youtube.com/watch?v=aqz-KE-bpKQ")
     if hasattr(bar.batch, "_toggle"):
         bar.batch._toggle()
     bar.batch.url_text.insert(
         "1.0",
-        "https://youtu.be/dQw4w9WgXcQ\n"
+        "https://youtu.be/aqz-KE-bpKQ\n"
         "https://www.instagram.com/reel/C1abcd/\n"
         "https://bsky.app/profile/alice.bsky.social/post/x\n"
         "https://x.com/user/status/12345",
@@ -201,10 +211,13 @@ def shot_studio_export():
     """The Export workspace for a clip with two saved ranges."""
     app = new_app()
     editor = load_demo(app)
-    editor._apply_selection(1.0, 3.5)
+    editor._apply_selection(1.2, 4.2)
     editor._queue_range()
-    editor._apply_selection(4.0, 7.0)
+    editor._apply_selection(4.4, 9.8)
     editor._apply_platform_preset("TikTok")
+    # Blur fill, the usual Shorts look: the whole picture over a blurred
+    # copy. The preset's centre crop would keep a third of a 16:9 clip.
+    editor.options.aspect_fill_var.set("Blur fill")
     app.show_workspace("export")
     pump(app, 0.4)
     grab(app, "studio_export.png")
@@ -257,7 +270,14 @@ def shot_projects():
     """Import's recent projects, with the bar offering to recover an autosave."""
     from videokidnapper.utils import project_files, settings
     state = {"range": [1.0, 4.0], "queued": [], "layers": [], "images": []}
-    saved = settings._SETTINGS_PATH.with_name("Summer cut.vidkid")
+    # Recent projects shows the file's full path: keep the capturing
+    # machine's user folder out of it when the generic folder can be made.
+    folder = Path(_DISPLAY_FOLDER)
+    try:
+        folder.mkdir(parents=True, exist_ok=True)
+    except OSError:
+        folder = settings._SETTINGS_PATH.parent
+    saved = folder / "Summer cut.vidkid"
     document = project_files.build_document(DEMO_VIDEO, state, {}, saved)
     project_files.save_document(saved, document)
     settings.add_recent_project(saved)
@@ -277,11 +297,17 @@ def shot_update_prompt():
     """
     from videokidnapper.ui import update_prompt
     from videokidnapper.utils.github_update import build_update_plan
+    # A Windows Setup install, as the built app sees itself.
     update_prompt.build_update_plan = (
-        lambda release_url=None: build_update_plan("setup", release_url))
+        lambda release_url=None: build_update_plan(
+            "setup", release_url, platform_name="win32", frozen=True))
     app = new_app()
+    load_demo(app)
     app.show_workspace("edit")
-    app._update_tag = "v1.9.2"
+    # One patch ahead of this build, so the bar offers a real-looking update.
+    from videokidnapper import __version__
+    major, minor, patch = (int(n) for n in __version__.split(".")[:3])
+    app._update_tag = f"v{major}.{minor}.{patch + 1}"
     app._update_link = "https://github.com/AES256Afro/VideoKidnapper/releases/latest"
     app._open_update_link()
     pump(app, 0.5)

@@ -12,8 +12,8 @@ window, so the GIF's timing is exact no matter how fast the machine is.
 Runs with a throwaway settings file like capture_screenshots.py, so real
 settings, autosave and recent projects are never touched.
 
-Local use only (Windows renders the real fonts). Set VK_DEMO_VIDEO to a
-clip; otherwise capture_screenshots.py's Mandelbrot demo is synthesized.
+Windows renders the real fonts, so the Screenshots workflow runs this
+on a Windows runner. Uses the same demo clip as capture_screenshots.py.
 
     python scripts/record_demo.py
 """
@@ -77,7 +77,7 @@ def tour(app, rec):
     app.show_workspace("import")
     rec.hold(8)
     bar = editor.download_bar
-    url = "https://youtu.be/dQw4w9WgXcQ"
+    url = "https://youtu.be/aqz-KE-bpKQ"
     bar.url_entry.focus_set()
 
     def type_url(p):
@@ -98,7 +98,7 @@ def tour(app, rec):
     rec.animate(8, lambda p: editor._seek(1.2 * p))
     editor.keyboard_mark_in()
     rec.hold(3)
-    rec.animate(12, lambda p: editor._seek(1.2 + 3.3 * p))
+    rec.animate(12, lambda p: editor._seek(1.2 + 3.0 * p))
     editor.keyboard_mark_out()
     rec.hold(4)
     editor.keyboard_save_range()
@@ -113,7 +113,7 @@ def tour(app, rec):
     editor._seek(2.0)
     editor.add_text_layer()
     page = editor.inspector.pages["text"]
-    caption = "POV: you found the\nperfect clip"
+    caption = "When the coffee\nkicks in"
 
     def type_caption(p):
         page.textbox.delete("1.0", "end")

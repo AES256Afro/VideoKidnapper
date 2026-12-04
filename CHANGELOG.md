@@ -4,6 +4,11 @@ All notable changes to this project are documented here. The format is based on 
 
 ## [Unreleased]
 
+### Changed
+
+- **The privacy policy lists every connection the app makes.** It left out the FFmpeg download, the yt-dlp check and update, and the Windows in-app update download. The app's behaviour has not changed; the policy now describes it fully (`docs/PRIVACY.md`, and the website's privacy page).
+- **README, website and Store screenshots redone** on version 1.9.3 with real footage (Big Buck Bunny, CC BY 3.0) instead of a generated test pattern. The motion-tracking image is now frames from a real export, made by `scripts/motion_track_demo.py`.
+
 ## [1.9.3] - 2026-12-03
 
 > **Exports now match the preview.** Quality means the frame's short side (720p, 1080p), MP4s keep the source frame rate, and the size shown before you export is measured from a sample of your clip. Plus about 85 fixes from a full audit of the app.
