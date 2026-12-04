@@ -529,7 +529,8 @@ is kept outside the repo.
 - Remaining disabled-button call sites use `theme.set_enabled` (batch queue,
   setup page, inspector, import workspace, multi-range).
 - Error text is shown in full and points at something the user can do
-  (U8, U9, Q17); macOS screen-recording permission guidance (U17).
+  (U8, U9, Q17); macOS screen-recording permission guidance (U17). The CLI
+  and batch export show the encoder's failure advice, as Edit does.
 - macOS polish: right-click on batch rows (U15), Cmd in in-app text (U18),
   native fonts and icons (D5, D12), crop dimming draws correctly (D4).
 - Captions by ear: set a caption's start or end to the playhead with a key,
@@ -543,6 +544,8 @@ is kept outside the repo.
   the transport row drops icons before covering the timecode, one
   "selected" look on the Export page, and the same timing fields for text
   and images.
+- A video loaded with the URL batch queue's Use button keeps its title and
+  link, as a single download does.
 - CLI accepts 1:30 times and a `--platform` preset; finished long jobs
   notify when the window is in the background.
 - **Exit:** a scripted walkthrough of Import, Edit and Export at 1024x640 on
@@ -566,6 +569,8 @@ is kept outside the repo.
   download by type, not message text (C12).
 - Image overlays get a plain data model instead of hidden widgets (C13);
   refreshable caches (C14); the pip install timeout fires (C15).
+- `gif_loop` holds one meaning, the play count; the muxer flag is worked
+  out in `core`, not stored in the options.
 - One `_run_encode` helper for the five copied encode loops; it also stops
   `frames_to_video` leaving a partial file. Fix four comments that
   contradict the code.
@@ -594,6 +599,45 @@ TikTok and YouTube is expected to do.
   fade in and out, save the current frame as an image, join saved ranges
   into one GIF, and say when a post held several videos.
 - **Exit:** each feature has a test, and the README's feature list matches.
+
+### Close the gaps (after the audit)
+
+What the audit as a whole shows is missing, in order of value. Each gap
+says what closes it and where it lands.
+
+1. **Nothing compares an export with the preview.** The shrunken export
+   shipped because tests checked filter strings, not the file. Close it
+   with an export matrix test on real ffmpeg: each preset at 4:3, 16:9 and
+   9:16, speed 0.5 and 2, asserting width, height, frame rate, duration
+   and the size estimate within 15%. CI already installs ffmpeg. (M22
+   exit, made automatic.)
+2. **macOS is not in the CI test matrix** (Ubuntu and Windows only), yet
+   Open, Show in folder, Safari cookies and Cmd keys all broke there. Add
+   `macos-latest` to the test job. (M23)
+3. **The fixes are not in users' hands.** The audit commits on
+   `audit/2026-12-03-fixes` are unpushed; v1.9.3 is not tagged. Push,
+   review, release with the CHANGELOG. (M21, owner)
+4. **A failure tells the user less than the app knows.** Failure advice
+   reaches only the Edit export; a crash log exists but nothing helps a
+   user hand it over. One failure path for Edit, batch and CLI, and a
+   "Copy diagnostics" button (version, OS, ffmpeg version, last log
+   lines, home folder masked). (M23)
+5. **Speed has no baseline.** The optimization sweeps timed things once
+   by hand. A `scripts/bench.py` that times startup, a preview frame, the
+   filmstrip and a 10 s export per preset, with the numbers kept in
+   `docs/`, before M22's speed work. (M22)
+6. **The README promises what bundled builds lack** (Whisper captions,
+   yt-dlp updates, plugins). A release check that compares the README's
+   feature list with what the frozen build can import. (M24 exit)
+7. **About 45 low findings are recorded only outside the repo.** File the
+   user-facing ones as issues grouped by area so they are not lost when
+   the record is. (M25)
+8. **The iOS/macOS app exists only on one disk**, uncommitted, with known
+   export and caption defects. Commit it to a branch or set it aside on
+   purpose. (M26, owner)
+9. **Decisions that block work:** update signing key (M24), whether a
+   small crop may be scaled up (M22), and whether network media on another
+   server is refused or asked about.
 
 ---
 
