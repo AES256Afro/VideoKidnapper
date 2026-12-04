@@ -480,7 +480,7 @@ known.
 - Mobile companion or web demo — only if the architecture decision (M17)
   makes it cheap.
 
-### Audit of 2026-12-03 (M21 to M26)
+### Audit of 2026-12-03 (M21 to M27)
 
 A staged audit (design, QoL, function, usability, code, bugs, security)
 found about 170 items. The fixes below landed on `audit/2026-12-03-fixes`;
@@ -510,6 +510,13 @@ is kept outside the repo.
 - Decide whether the frame-shape scale may upscale a small crop (F12).
 - Preview: variable-frame-rate clips play at the right speed (B5); Speed,
   Mute and caption Fade show in the preview (F24, F25).
+- The result card shows the file's real size and resolution and checks it
+  against the platform's limit; the timeline bar describes every part that
+  will be exported, not only the selection.
+- Caption edge margins scale with the frame (outline, box and shadow
+  already do); the preview reads the caption box colour from the layer.
+- Faster previews and GIFs: decode the filmstrip in one pass for short
+  clips; encode a sticker GIF's intermediate at the GIF rate, ultrafast.
 - **Exit:** an export of each preset at 4:3, 16:9 and 9:16, with speed 0.5
   and 2, matches the estimate within 15% and the preview's framing.
 
@@ -525,6 +532,19 @@ is kept outside the repo.
   (U8, U9, Q17); macOS screen-recording permission guidance (U17).
 - macOS polish: right-click on batch rows (U15), Cmd in in-app text (U18),
   native fonts and icons (D5, D12), crop dimming draws correctly (D4).
+- Captions by ear: set a caption's start or end to the playhead with a key,
+  add one with T; timeline edges snap to the playhead and other clips.
+- Remembered places: recent videos on Import, file pickers that start in
+  the last folder (SRT next to its video), recent overlay images, a deeper
+  timeline zoom with "fit selection".
+- Clear messages for unreadable files, images opened as videos, and an
+  unwritable batch folder; one download bar across video and audio streams.
+- Layout at small sizes: labels no longer push their buttons out of view,
+  the transport row drops icons before covering the timecode, one
+  "selected" look on the Export page, and the same timing fields for text
+  and images.
+- CLI accepts 1:30 times and a `--platform` preset; finished long jobs
+  notify when the window is in the background.
 - **Exit:** a scripted walkthrough of Import, Edit and Export at 1024x640 on
   macOS and Windows shows no clipped control (D3, D7, D16).
 
@@ -546,6 +566,9 @@ is kept outside the repo.
   download by type, not message text (C12).
 - Image overlays get a plain data model instead of hidden widgets (C13);
   refreshable caches (C14); the pip install timeout fires (C15).
+- One `_run_encode` helper for the five copied encode loops; it also stops
+  `frames_to_video` leaving a partial file. Fix four comments that
+  contradict the code.
 - **Exit:** ruff BLE001 clean in `core/`.
 
 ### M26: iOS/macOS app (owner decision)
@@ -554,6 +577,23 @@ is kept outside the repo.
   found captions that never render, captions shown late, export failing for
   sources with no audio track, and black output for some rotated sources,
   plus dark-mode, entitlement and temp-file issues. Fix before it ships.
+
+### M27: v1.11.0, made for the platforms (P2 / M)
+
+From the Stage 3 feature sweep: what a clip tool for Discord, X, Instagram,
+TikTok and YouTube is expected to do.
+- Download only what is needed: a from/to section and a resolution cap
+  (yt-dlp `download_ranges`, `format_sort`), and open a link at its
+  timestamp (`?t=95`).
+- Fetch the video's own subtitles with the link, and clean up YouTube's
+  rolling auto-captions on import (each line currently appears twice).
+- Presets that fit the platform: X and Bluesky keep a vertical clip's
+  shape, Instagram Post uses 4:5, and X warns past its length limit.
+- Copy the exported file to the clipboard for Discord and Slack.
+- Small editing tools people reach for: blur or pixelate a region, audio
+  fade in and out, save the current frame as an image, join saved ranges
+  into one GIF, and say when a post held several videos.
+- **Exit:** each feature has a test, and the README's feature list matches.
 
 ---
 
