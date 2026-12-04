@@ -2,6 +2,14 @@
 
 All notable changes to this project are documented here. The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+
+- **Exports come out the size and smoothness of the preview.** The Quality setting capped the frame's width, so a 1080p clip exported at Medium (the default) came out 720x406, and High (and the YouTube 1080p preset) 1080x608: a shrunken, softer copy of what the preview showed. The number is now the frame's short side, as in "720p": Low 480p, Medium 720p (1280x720), High 1080p (1920x1080), Ultra the source size. Nothing is ever scaled up, and portrait video gets the same treatment (720x1280 at Medium). The Quality hint says so, and the size estimate next to Export uses the same sizes.
+- **MP4s keep the source frame rate.** They were written at the GIF frame rate, so a 30 fps clip became 15 fps at Medium and looked choppy. An MP4 now keeps its source's rate up to 24 fps at Low, 30 at Medium and 60 at High and Ultra. GIF frame rates are unchanged.
+- **GIFs from untagged HD video no longer come out lighter** when no downscale runs (Ultra, or a source already at the preset size).
+
 ## [1.9.2] — 2026-10-26
 
 > **Everything in one window, easier trimming, and a steadier player.** Typing in a caption no longer fires shortcuts, Play no longer opens a console window or crashes, the preview keeps up with 4K, and on Windows updates now install themselves.

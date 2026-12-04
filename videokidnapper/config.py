@@ -1,29 +1,61 @@
 # SPDX-FileCopyrightText: 2026 AES256Afro <https://github.com/AES256Afro>
 # SPDX-License-Identifier: Apache-2.0
 from pathlib import Path
-from typing import Dict, Optional, TypedDict
+from typing import Dict, Optional, Tuple, TypedDict
 
 
 class Preset(TypedDict):
     """Single-preset shape used by ``PRESETS`` below.
 
-    ``width`` is ``None`` for the "no downscale" preset (Ultra); every
-    other value is a plain int. Annotated so mypy can narrow
-    ``preset["width"]`` to ``Optional[int]`` at the call site instead
-    of the opaque ``object`` it would otherwise infer from a bare dict.
+    ``short_side`` is the frame's shorter side after export, the number
+    in "720p": 1920x1080 at 720 becomes 1280x720, and 1080x1920 becomes
+    720x1280. It was once a width cap, which turned a landscape 1080p
+    clip into 720x406 at Medium and 1080x608 at "High", far smaller and
+    softer than the preview. ``None`` (Ultra) keeps the source size.
+
+    ``gif_fps`` is the GIF frame rate. ``video_fps`` caps an MP4's frame
+    rate; a source slower than the cap keeps its own rate, so a 30 fps
+    clip no longer drops to the GIF rate in an MP4.
     """
-    fps: int
-    width: Optional[int]
+    gif_fps: int
+    video_fps: int
+    short_side: Optional[int]
     gif_colors: int
     video_crf: int
 
 
 PRESETS: Dict[str, Preset] = {
-    "Low": {"fps": 10, "width": 480, "gif_colors": 64, "video_crf": 28},
-    "Medium": {"fps": 15, "width": 720, "gif_colors": 128, "video_crf": 23},
-    "High": {"fps": 24, "width": 1080, "gif_colors": 256, "video_crf": 18},
-    "Ultra": {"fps": 30, "width": None, "gif_colors": 256, "video_crf": 15},
+    "Low": {"gif_fps": 10, "video_fps": 24, "short_side": 480,
+            "gif_colors": 64, "video_crf": 28},
+    "Medium": {"gif_fps": 15, "video_fps": 30, "short_side": 720,
+               "gif_colors": 128, "video_crf": 23},
+    "High": {"gif_fps": 24, "video_fps": 60, "short_side": 1080,
+             "gif_colors": 256, "video_crf": 18},
+    "Ultra": {"gif_fps": 30, "video_fps": 60, "short_side": None,
+              "gif_colors": 256, "video_crf": 15},
 }
+
+
+def fit_short_side(width: int, height: int,
+                   short_side: Optional[int]) -> Tuple[int, int]:
+    """``(w, h)`` after scaling so the shorter side is at most ``short_side``.
+
+    Never scales up. The longer side follows the ratio, rounded to an
+    even number the way ffmpeg's ``-2`` does, so this is the size the
+    export's ``scale`` filter produces.
+    """
+    if not short_side or width <= 0 or height <= 0 or min(width, height) <= short_side:
+        return width, height
+    if width >= height:
+        return max(2, int(width * short_side / height / 2 + 0.5) * 2), short_side
+    return short_side, max(2, int(height * short_side / width / 2 + 0.5) * 2)
+
+
+def preset_summary(name: str) -> str:
+    """One line for the Quality hint: "720p · MP4 up to 30 fps · GIF 15 fps"."""
+    p = PRESETS[name]
+    size = f"{p['short_side']}p" if p["short_side"] else "Source size"
+    return f"{size} · MP4 up to {p['video_fps']} fps · GIF {p['gif_fps']} fps"
 
 DOWNLOADS_DIR = Path.home() / "Downloads"
 

@@ -54,6 +54,23 @@ def _ts(seconds):
     return f"{float(seconds):.6f}"
 
 
+def _video_rate(preset, source_fps):
+    """The MP4 frame rate: the source's own, capped by the preset.
+
+    MP4s were written at the GIF rate (15 fps at Medium), so a 30 fps
+    clip lost every other frame and looked choppy next to the preview.
+    An unknown or nonsense source rate falls back to the cap.
+    """
+    cap = preset["video_fps"]
+    try:
+        fps = float(source_fps)
+    except (TypeError, ValueError):
+        return str(cap)
+    if not 0 < fps <= cap:
+        return str(cap)
+    return f"{fps:.3f}".rstrip("0").rstrip(".")
+
+
 def _output_duration(start, end, speed):
     """How long the exported file is: the range, sped up or slowed down.
 
@@ -207,7 +224,7 @@ def trim_to_video(input_path, start, end, preset_name, output_path,
 
     cmd += [
         "-t", _ts(out_duration),
-        "-r", str(preset["fps"]),
+        "-r", _video_rate(preset, info.get("fps")),
         "-c:v", encoder,
     ]
     cmd += _encoder_quality_args(encoder, preset["video_crf"])
@@ -373,7 +390,7 @@ def trim_to_gif(input_path, start, end, preset_name, output_path,
     if not info.get("has_video", True):
         raise NoVideoTrackError("This file has sound but no picture, so it cannot become a GIF.")
 
-    filters = [f"fps={preset['fps']}"]
+    filters = [f"fps={preset['gif_fps']}"]
     filters.extend(_assemble_video_filters(
         preset_name, info, layers_for_range(text_layers, start, end, speed),
         options, include_scale=False,
@@ -386,6 +403,11 @@ def trim_to_gif(input_path, start, end, preset_name, output_path,
     final_scale = _build_final_scale(preset_name, info, options)
     if final_scale:
         filters.append(final_scale)
+    else:
+        # No scale to do the RGB conversion: the one ffmpeg inserts for
+        # palettegen ignores the tag above, and an untagged HD source
+        # came out 3 levels brighter. Convert explicitly instead.
+        filters.append(_color.rgb_filter("bgra"))
     filter_str = ",".join(filters)
 
     palettegen = _build_palettegen_filter(
@@ -482,7 +504,7 @@ def frames_to_video(frame_dir, fps, preset_name, output_path,
         _get_ffmpeg(), "-y",
         "-framerate", str(fps),
         "-i", str(frame_dir / "frame_%06d.png"),
-        "-r", str(preset["fps"]),
+        "-r", _video_rate(preset, fps),
         "-c:v", "libx264",
         "-crf", str(preset["video_crf"]),
         "-preset", "medium",
@@ -520,7 +542,7 @@ def frames_to_gif(frame_dir, fps, preset_name, output_path,
     options = options or {}
     palette_path = _mkstemp_path(".png")
 
-    filters = [f"fps={preset['fps']}"]
+    filters = [f"fps={preset['gif_fps']}"]
     scale = _build_scale_filter(preset_name)
     if scale:
         filters.append(scale)

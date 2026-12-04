@@ -17,7 +17,7 @@ from tkinter import filedialog
 
 import customtkinter as ctk
 
-from videokidnapper.config import PRESETS
+from videokidnapper.config import PRESETS, preset_summary
 from videokidnapper.core.frame_geometry import frame_change_note
 from videokidnapper.ui import theme as T
 from videokidnapper.ui.editor_options import (
@@ -32,9 +32,7 @@ from videokidnapper.utils.file_naming import NAMING_STYLES
 from videokidnapper.utils.time_format import seconds_to_hms
 
 FORMAT_SEGMENTS = ["MP4", "GIF", "MP3"]
-QUALITY_DETAIL = {
-    name: f"{p['width'] or 'Full'} wide · {p['fps']} fps" for name, p in PRESETS.items()
-}
+QUALITY_DETAIL = {name: preset_summary(name) for name in PRESETS}
 TRANSITION_DURATIONS = ["0.25s", "0.5s", "1s", "1.5s"]
 
 

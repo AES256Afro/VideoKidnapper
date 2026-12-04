@@ -37,12 +37,23 @@ from videokidnapper.utils.ffmpeg_escape import (
 # Simple per-filter builders
 # ---------------------------------------------------------------------------
 
-def _build_scale_filter(preset_name, input_width=None):
-    preset = PRESETS[preset_name]
-    target_width = preset["width"]
-    if target_width is None or (input_width and input_width <= target_width):
+def _build_scale_filter(preset_name, input_width=None, input_height=None):
+    """Scale so the frame's shorter side is the preset's size (720 -> 720p).
+
+    Without the frame size (screen-recording frames) the choice of side
+    is left to ffmpeg with an expression; ``min`` keeps it from scaling up.
+    """
+    target = PRESETS[preset_name]["short_side"]
+    if target is None:
         return None
-    return f"scale={target_width}:-2"
+    if input_width and input_height:
+        if min(input_width, input_height) <= target:
+            return None
+        if input_width >= input_height:
+            return f"scale=-2:{target}"
+        return f"scale={target}:-2"
+    return (f"scale='if(gte(iw,ih),-2,min(iw,{target}))'"
+            f":'if(gte(iw,ih),min(ih,{target}),-2)'")
 
 
 def _build_crop_filter(crop, info):
@@ -413,28 +424,31 @@ def _build_aspect_scale(preset_name, aspect, info):
     truncated to a whole pixel and the scale rounded to an even one
     independently. The blur-fill path has the same flaw (606x1080 ->
     720x1282). A "9:16" export that is not 9:16 is exactly the odd-ratio
-    complaint, so instead compute the box from the preset width and the
-    target ratio: 720x1280, 720x720, 1080x1920. Heights are rounded to
-    even for yuv420p, so 16:9 at 720 wide is 720x406 — the same as the
-    ``-2`` path gave, which keeps matched-orientation exports unchanged.
+    complaint, so instead compute the box from the preset size and the
+    target ratio. The preset size is the box's shorter side, as in
+    "720p": 720x1280 for 9:16, 720x720, 1280x720 for 16:9, 1920x1080
+    for 16:9 at High. The longer side is rounded to the nearest even
+    number for yuv420p.
 
-    Ultra has no width: use the cropped frame's own width, evened.
+    Ultra has no size: use the cropped frame's own width, evened.
     """
     target = _aspect_target(aspect)
     if target is None:
         return None
-    preset_width = PRESETS[preset_name]["width"]
-    if preset_width is None:
+    short_side = PRESETS[preset_name]["short_side"]
+    if short_side is None:
         box = _aspect_crop_box(aspect, info)
         frame_w = box[0] if box else info.get("width", 0)
         if frame_w <= 0:
             return None
         out_w = _even(frame_w)
+        out_h = _nearest_even(out_w / target)
+    elif target >= 1:
+        out_h = _even(short_side)
+        out_w = _nearest_even(out_h * target)
     else:
-        out_w = _even(preset_width)
-    # Nearest even, not rounded down: that is what ffmpeg's ``-2`` did,
-    # so matched-orientation exports (720x406, 480x854) stay identical.
-    out_h = _nearest_even(out_w / target)
+        out_w = _even(short_side)
+        out_h = _nearest_even(out_w / target)
     return f"scale={out_w}:{out_h}"
 
 
@@ -781,10 +795,10 @@ def _build_final_scale(preset_name, info, options):
     """The last step: downscale the layout frame to the preset's size.
 
     With an aspect preset the output must be an exact box (see
-    _build_aspect_scale); otherwise a width-only scale preserves whatever
+    _build_aspect_scale); otherwise a short-side scale preserves whatever
     ratio the source and any crop produced. A manual crop wins over the
     aspect preset, as it does in the crop step, so its frame keeps its own
-    ratio instead of being stretched into the preset's box. The width
+    ratio instead of being stretched into the preset's box. The size
     compared against the preset is the layout frame's, not the source's,
     so a crop is never blown up past its own resolution.
     """
@@ -798,8 +812,9 @@ def _build_final_scale(preset_name, info, options):
     if aspect and aspect != "Source" and not manual_crop:
         frame_info = _rotated_info(info) if aspect_after_rotate(options) else info
         return _build_aspect_scale(preset_name, aspect, frame_info)
-    layout_w = export_geometry(info, options).size[0] or info.get("width")
-    return _build_scale_filter(preset_name, layout_w)
+    layout_w, layout_h = export_geometry(info, options).size
+    return _build_scale_filter(preset_name, layout_w or info.get("width"),
+                               layout_h or info.get("height"))
 
 
 # Drops the last row or column of an odd-sized frame, a no-op otherwise.

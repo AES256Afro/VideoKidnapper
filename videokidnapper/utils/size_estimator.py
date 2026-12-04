@@ -9,19 +9,15 @@ surprised.
 
 from typing import Tuple
 
-from videokidnapper.config import PRESETS
+from videokidnapper.config import PRESETS, fit_short_side
 
 
 def _scaled_resolution(
     preset_name: str, input_width: int, input_height: int,
 ) -> Tuple[int, int]:
     """Return ``(w, h)`` after preset scaling, preserving aspect ratio."""
-    preset = PRESETS[preset_name]
-    target_w = preset["width"]
-    if target_w is None or input_width <= target_w:
-        return input_width, input_height
-    scale = target_w / input_width
-    return target_w, max(1, int(input_height * scale))
+    return fit_short_side(input_width, input_height,
+                          PRESETS[preset_name]["short_side"])
 
 
 def estimate_gif_bytes(
@@ -30,7 +26,7 @@ def estimate_gif_bytes(
 ) -> int:
     preset = PRESETS[preset_name]
     w, h = _scaled_resolution(preset_name, input_width, input_height)
-    fps = preset["fps"]
+    fps = preset["gif_fps"]
     colors = preset["gif_colors"]
     frames = duration_s * fps
     # Empirical constant: bayer-dithered indexed GIF frames run about 0.22
@@ -45,7 +41,9 @@ def estimate_mp4_bytes(
 ) -> int:
     preset = PRESETS[preset_name]
     w, h = _scaled_resolution(preset_name, input_width, input_height)
-    fps = preset["fps"]
+    # The real rate is the source's when lower; the cap errs high, as
+    # the module docstring wants.
+    fps = preset["video_fps"]
     crf = preset["video_crf"]
     # Rough CRF-to-bitrate-per-pixel curve tuned against libx264 defaults.
     # Lower CRF = higher quality = bigger file.

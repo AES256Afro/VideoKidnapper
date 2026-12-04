@@ -5,7 +5,8 @@
 Cropping 1920x1080 to 9:16 gives a 607-wide frame; ``scale=720:-2`` on
 that produced 720x1284 (and the blur-fill path 720x1282). Users read
 that as "odd aspect ratio" — correctly. The final scale now targets the
-canonical box for the preset width.
+canonical box for the preset size, which is the box's shorter side
+("720p"): 16:9 at Medium is 1280x720, not the 720x406 a width cap gave.
 """
 
 import shutil
@@ -28,8 +29,10 @@ PORTRAIT  = {"width": 1080, "height": 1920, "fps": 30, "duration": 3, "has_audio
     ("Medium", "9:16", LANDSCAPE, "scale=720:1280"),   # was 720:-2 -> 720x1284
     ("Medium", "9:16", PORTRAIT,  "scale=720:1280"),   # matched: unchanged from before
     ("Medium", "1:1",  LANDSCAPE, "scale=720:720"),
-    ("Medium", "16:9", LANDSCAPE, "scale=720:406"),    # same as -2 rounding gave
-    ("Medium", "16:9", PORTRAIT,  "scale=720:406"),
+    ("Medium", "16:9", LANDSCAPE, "scale=1280:720"),   # 720p, was 720x406
+    ("Medium", "16:9", PORTRAIT,  "scale=1280:720"),
+    ("High",   "16:9", LANDSCAPE, "scale=1920:1080"),  # "YouTube 1080p", was 1080x608
+    ("Medium", "4:5",  LANDSCAPE, "scale=720:900"),
     ("Low",    "9:16", LANDSCAPE, "scale=480:854"),
     ("High",   "9:16", LANDSCAPE, "scale=1080:1920"),
     ("Ultra",  "9:16", LANDSCAPE, "scale=606:1078"),   # no preset width: cropped frame, evened
@@ -39,8 +42,10 @@ def test_exact_box(preset, aspect, info, expected):
     assert _build_aspect_scale(preset, aspect, info) == expected
 
 
-def test_source_aspect_keeps_the_width_only_scale():
+def test_source_aspect_scales_the_short_side():
     filters = _assemble_video_filters("Medium", LANDSCAPE, [], {"aspect_preset": "Source"})
+    assert filters[-1] == "scale=-2:720"
+    filters = _assemble_video_filters("Medium", PORTRAIT, [], {"aspect_preset": "Source"})
     assert filters[-1] == "scale=720:-2"
 
 

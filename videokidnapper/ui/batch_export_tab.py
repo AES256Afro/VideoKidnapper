@@ -27,7 +27,7 @@ from tkinter import filedialog
 
 import customtkinter as ctk
 
-from videokidnapper.config import PRESETS, SUPPORTED_VIDEO_EXTENSIONS
+from videokidnapper.config import PRESETS, SUPPORTED_VIDEO_EXTENSIONS, preset_summary
 from videokidnapper.core.ffmpeg_backend import get_video_info, trim_to_video
 from videokidnapper.ui import theme as T
 from videokidnapper.ui.platform_presets import PLATFORM_CHOICES, get_preset
@@ -59,9 +59,7 @@ _ROW_PLATFORM_CHOICES = [PLATFORM_INHERIT] + [
     p for p in PLATFORM_CHOICES if p != "Custom"
 ]
 BATCH_FORMATS = ["MP4", "MP3"]
-QUALITY_DETAIL = {
-    name: f"{p['width'] or 'Full'} wide · {p['fps']} fps" for name, p in PRESETS.items()
-}
+QUALITY_DETAIL = {name: preset_summary(name) for name in PRESETS}
 # Column widths shared by the header and every row so they line up.
 _COL_PLATFORM = 156
 _COL_STATUS = 190
