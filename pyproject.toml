@@ -47,7 +47,10 @@ classifiers = [
 ]
 dependencies = [
     "customtkinter>=5.2.0,<7.0",
-    "Pillow>=10.0.0,<13.0",
+    # Pillow 13 fixes the open advisories and needs Python 3.11; the
+    # frozen builds use 3.12. Older Pythons keep the last range they can run.
+    "Pillow>=13.0.0; python_version >= '3.11'",
+    "Pillow>=10.0.0,<13.0; python_version < '3.11'",
     "mss>=9.0.0,<11.0",
     "yt-dlp>=2024.07.01",
     # Root certificates for Pythons that ship none (python.org on macOS);

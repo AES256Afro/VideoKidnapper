@@ -44,7 +44,7 @@ All notable changes to this project are documented here. The format is based on 
 - **An export is kept when ffprobe cannot be run to check it**; only an export that is checked and found empty is removed.
 - **Installing a missing package from inside a virtual environment works** (no `--user`).
 - **A settings file that cannot be saved is reported once** in the log instead of failing silently.
-- Hardened several file and network paths, and raised the minimum yt-dlp version.
+- Hardened several file and network paths, and raised the minimum yt-dlp version. Pillow 13 is now required on Python 3.11 and newer (all the built apps), which picks up its security fixes.
 
 ## [1.9.2] — 2026-10-26
 
