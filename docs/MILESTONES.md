@@ -487,7 +487,7 @@ found about 170 items. The fixes below landed on `audit/2026-12-03-fixes`;
 the rest are sequenced here. Finding IDs refer to the audit record, which
 is kept outside the repo.
 
-### M21: v1.9.3, audit fixes (P1 / M, built)
+### M21: v1.9.3, audit fixes (P1 / M, released)
 
 - Export at the preview's size and frame rate (short-side presets, MP4 at
   the source rate up to the preset cap).
@@ -501,8 +501,9 @@ is kept outside the repo.
 
 ### M22: v1.9.4, export accuracy part two (P1 / M)
 
-- Size estimate and Discord warning account for Speed (B9/F5); Discord
-  presets use the current limits (F18).
+- Done in 1.9.3: the size estimate is measured from a short sample encode,
+  so it covers Speed (B9/F5), captions, stickers and the encoder. Still to
+  do: Discord presets use the current limits (F18).
 - Stickers can be scaled above their pixel size, relative to the frame
   (F8/U13).
 - Join step reports progress instead of sitting at 99% (Q4); the result

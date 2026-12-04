@@ -64,6 +64,7 @@ from videokidnapper.utils.coerce import coerce_float
 from videokidnapper.utils.file_open import open_path
 from videokidnapper.utils.threads import wait_for_thread
 from videokidnapper.utils.file_naming import generate_export_path
+from videokidnapper.core.size_probe import measure_bytes_per_second, sample_windows
 from videokidnapper.utils.size_estimator import estimate_bytes, human_bytes
 from videokidnapper.utils.srt_parser import parse_srt_file, srt_to_text_layers
 from videokidnapper.utils.time_format import seconds_to_hms, hms_to_seconds
@@ -206,6 +207,11 @@ class TrimTab(ctk.CTkFrame):
         self.selected_image_index = None
         self.size_estimate_text = ""
         self.size_estimate_bytes = 0
+        # Measured sizes, bytes per source second, by what the export
+        # would encode (see _estimate_key).
+        self._measured_rates = {}
+        self._measure_after_id = None
+        self._measure_cancel = None
         self.download_bar = None          # set by the Import workspace
         self.export_progress = None       # set by the Export workspace
         self.record_panel = None          # set by the Import workspace
@@ -1295,6 +1301,10 @@ class TrimTab(ctk.CTkFrame):
         dur = max(0, end - start)
         self.duration_label.configure(text=f"Length  {seconds_to_hms(dur)}")
 
+    # Wait for the settings to stop changing (a trim drag, a run of
+    # clicks) before encoding a sample.
+    MEASURE_DELAY_MS = 700
+
     def _update_size_estimate(self):
         if not self.video_path or not self.video_info or not hasattr(self, "timeline"):
             self.size_estimate_text = ""
@@ -1305,17 +1315,71 @@ class TrimTab(ctk.CTkFrame):
         duration = sum(max(0.0, e - s) for s, e in ranges)
         fmt = self.format_var.get()
         opts = self.export_options.get_options()
+        audio_only = bool(opts.get("audio_only"))
         est = estimate_bytes(
             duration, self.quality_var.get(),
-            "MP3" if opts.get("audio_only") else fmt,
+            "MP3" if audio_only else fmt,
             self.video_info.get("width", 0),
             self.video_info.get("height", 0),
-            audio_only=opts.get("audio_only"),
+            audio_only=audio_only,
             source_fps=self.video_info.get("fps"),
         )
+        # The formula only knows the frame size; a sample encoded the way
+        # the export will be replaces it once measured.
+        key = None if audio_only else self._estimate_key(ranges, fmt, opts)
+        rate = self._measured_rates.get(key) if key else None
+        if rate:
+            est = int(rate * duration)
+        elif key:
+            self._schedule_measure(key)
         self.size_estimate_text = f"about {human_bytes(est)}"
         self.size_estimate_bytes = est
         self._emit_state()
+
+    def _estimate_key(self, ranges, fmt, opts):
+        """What decides the samples' size: source, preset, format, the
+        sampled stretches, and everything drawn on or done to the picture."""
+        windows = sample_windows(ranges)
+        if not windows:
+            return None
+        return (self.video_path, self.quality_var.get(), fmt, windows,
+                repr(sorted(opts.items())),
+                repr(self.text_layers.get_all_layers()),
+                repr(self.image_layers.get_all_layers()))
+
+    def _schedule_measure(self, key):
+        if self._measure_after_id is not None:
+            self.after_cancel(self._measure_after_id)
+        self._measure_after_id = self.after(self.MEASURE_DELAY_MS,
+                                            self._start_measure, key)
+
+    def _start_measure(self, key):
+        self._measure_after_id = None
+        # A sample would compete with the export for the CPU and the
+        # hardware encoder; the formula stands until it is done.
+        if self.export_in_progress() or key in self._measured_rates:
+            return
+        if self._measure_cancel is not None:
+            self._measure_cancel.set()
+        cancel = threading.Event()
+        self._measure_cancel = cancel
+        path, preset, fmt, windows = key[:4]
+        opts = self.export_options.get_options()
+        layers = self.text_layers.get_all_layers()
+        image_layers = self.image_layers.get_all_layers()
+
+        def work():
+            rate = measure_bytes_per_second(
+                path, windows, preset, fmt, text_layers=layers,
+                image_layers=image_layers, options=opts, cancel_event=cancel)
+            if rate and not cancel.is_set():
+                self._post(self._measure_done, key, rate)
+
+        threading.Thread(target=work, daemon=True).start()
+
+    def _measure_done(self, key, rate):
+        self._measured_rates[key] = rate
+        self._update_size_estimate()
 
     # ------------------------------------------------------------------
     def _queue_range(self):
@@ -2626,6 +2690,9 @@ class TrimTab(ctk.CTkFrame):
                 self._notify("Export cancelled", "warn")
 
         self._export_cancel = dialog.cancel_event
+        measuring = getattr(self, "_measure_cancel", None)
+        if measuring is not None:
+            measuring.set()
         self._export_thread = threading.Thread(target=run_export, daemon=True)
         self._export_thread.start()
 

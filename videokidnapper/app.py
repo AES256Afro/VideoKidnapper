@@ -349,6 +349,10 @@ class App(ctk.CTk):
         if key == "import":
             self.import_workspace.refresh()
         elif key == "export":
+            if editor is not None and editor.video_path:
+                # Text and stickers changed in Edit do not refresh the
+                # estimate; arriving here does, and measures if needed.
+                editor._update_size_estimate()
             self.export_workspace.refresh()
 
     def _refresh_quick_export(self):

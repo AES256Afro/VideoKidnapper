@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format is based on 
 
 ## [Unreleased]
 
+## [1.9.3] - 2026-12-03
+
+> **Exports now match the preview.** Quality means the frame's short side (720p, 1080p), MP4s keep the source frame rate, and the size shown before you export is measured from a sample of your clip. Plus about 85 fixes from a full audit of the app.
+
 ### Fixed
 
 - **Exports come out the size and smoothness of the preview.** The Quality setting capped the frame's width, so a 1080p clip exported at Medium (the default) came out 720x406, and High (and the YouTube 1080p preset) 1080x608: a shrunken, softer copy of what the preview showed. The number is now the frame's short side, as in "720p": Low 480p, Medium 720p (1280x720), High 1080p (1920x1080), Ultra the source size. Nothing is ever scaled up, and portrait video gets the same treatment (720x1280 at Medium). The Quality hint says so, and the size estimate next to Export uses the same sizes.
@@ -36,7 +40,7 @@ All notable changes to this project are documented here. The format is based on 
 - **Screen recordings with an odd width or height export** instead of failing at the scale step.
 - **Typing in a time box and leaving it unchanged no longer seeks.**
 - **Parts left by a join that was interrupted are moved into the export folder** the next time you join, instead of staying in a hidden folder.
-- **The size estimate uses the clip's own frame rate**, so it matches the MP4 that comes out.
+- **The size shown next to Export is measured, not guessed.** Three 2-second samples spread over the selection are encoded in the background with the export's own settings, encoder, captions and stickers, and scaled to the full length: within 5% for MP4s on real footage and usually for GIFs too (16% high on one clip), where the old figure was often 2 to 8 times too high and set off the Discord warning for files well under the limit. The rough figure is also about three times closer than before. It shows until the measurement lands; audio-only exports keep the MP3 figure.
 - **An export is kept when ffprobe cannot be run to check it**; only an export that is checked and found empty is removed.
 - **Installing a missing package from inside a virtual environment works** (no `--user`).
 - **A settings file that cannot be saved is reported once** in the log instead of failing silently.
