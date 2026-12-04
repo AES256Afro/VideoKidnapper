@@ -147,3 +147,7 @@ footer {
   color: var(--text-muted); font-size: 0.85rem; text-align: center;
 }
 footer .fine { max-width: 780px; margin: 10px auto 0; }
+
+.credit { color: var(--text-muted); font-size: .8rem; margin-top: 8px; }
+.credit a { color: inherit; }
+.natural { max-width: 640px; margin-left: auto; margin-right: auto; display: block; }

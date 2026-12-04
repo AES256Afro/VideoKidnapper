@@ -1,112 +1,99 @@
 # Store listing copy
 
-Canonical marketing copy for the Microsoft Store, GitHub, and the
-website. Keep these in sync when features change. Plain English, feature
-first, no em dashes. Every line is something the app actually does.
+The text for the Microsoft Store listing, and the short copy for GitHub
+and the website. Keep it in step with the app: every line has to be
+something the Store build does. Plain English, feature first, no em
+dashes. `docs/STORE_UPDATE_GUIDE.md` says where each block goes.
+
+Limits Partner Center enforces: description 10,000 characters, What's new
+1,500, product features 20 lines of up to 200 characters each.
 
 ---
 
 ## Microsoft Store
 
-### Short description (Store field: "Description" summary / ~200 chars)
-
-Grab a video from the web, trim it to the exact moment, add captions, and export a clean GIF or MP4. Everything runs on your PC. No watermark, no account, no upload.
-
-### Description (Store field: "Description" body)
-
-Paste in the body of the Store listing's Description field:
+### Short description (Store field: "Short description")
 
 ```
-VideoKidnapper pulls videos off the web, cuts them down, and exports clean GIFs or MP4s. Everything happens on your own machine. Nothing uploads, nothing is watermarked, and there is no account to create.
+Cut part of a video into a GIF, MP4 or MP3, add captions and stickers, and size it for Discord, TikTok, Reels, Shorts or X. Download clips from a link or open your own. Runs on your PC: no account, no upload, no watermark.
+```
 
-Three clear steps
-Import brings a clip in, Edit is where you trim, caption, crop and colour it, and Export makes the file. Edit fits on one screen with no scrolling: your media, the preview, an Inspector for whatever you selected, and a track timeline underneath.
+### Description (Store field: "Description")
 
-Get the video
-Paste a link from YouTube, Instagram, X, Reddit, Bluesky, or Facebook, plus 1,000+ other sites yt-dlp supports. Press Ctrl+V from anywhere in the app to start. Queue a list of links and grab them in one batch. VideoKidnapper can read your browser cookies when a private or age-gated video needs a login.
+```
+VideoKidnapper turns part of a video into a GIF, MP4 or MP3. Bring in a clip from a link, a file or a screen recording, cut out the part you want, add captions or stickers, and export it sized for where it is going. Everything runs on your PC. There is no account, no upload and no watermark.
 
-Trim to the exact moment
-Work on a frame-accurate track timeline with a filmstrip and a waveform. Save several cuts from one video and export them separately or stitch them together with transitions. Drag a caption or overlay on the timeline to move it in time, or drag its edge to retime it.
+Bring in a video
+Paste a link from YouTube, Instagram, X, Reddit, Bluesky, Facebook or one of the many other sites yt-dlp supports, or press Ctrl+V anywhere in the app. Download a list of links in one go. For private or age-restricted videos, VideoKidnapper can use your browser's login. You can also open a file, drop one on the preview, or record your screen.
 
-Add captions that look right
-Style text with an outline, a shadow, bold or italic, and multiple lines. The preview matches the exported frame exactly, so there is no guesswork. Auto-caption speech with Whisper, or import an .srt or .vtt file for time-synced captions.
+Cut it
+Mark the start and end on a timeline with a filmstrip and the audio waveform; the arrow keys step one frame at a time. Save several parts of the same video and export them as separate files, or join them with a cut, a crossfade or a fade. Change the speed, rotate, crop by hand or mute.
 
-Make captions follow the action
-Pin a caption to a moving subject and it tracks them across the frame, the way the popular click for more memes do. Drag to set the path yourself, or click Auto-track and let VideoKidnapper follow the subject for you. The preview matches the export the whole way through.
+Add text and images
+Captions with any installed font, outline, shadow, a background box, bold, italic and several lines. Long captions wrap to fit the frame. Import .srt and .vtt subtitle files. Make a caption follow a moving subject by dragging it along a path, or pick the subject and let the built-in tracker follow it. Add logos, watermarks and stickers, including animated GIF, APNG and WebP, each with its own size, opacity and timing, or paste a copied image. The preview shows the frame the export will produce, so what you place is where it ends up.
 
-Add overlays
-Drop logos, watermarks, and sticker or GIF overlays anywhere on the frame, each with its own size, opacity, and timing. Paste an image straight from the clipboard.
+Export it
+Presets for YouTube, Shorts, Instagram Reels, Posts and Stories, TikTok, X, Bluesky, Discord (8 MB and 25 MB), Slack and web embeds set the format, quality and frame shape in one click. Reframe 16:9 video to 9:16, 1:1, 4:5 or 3:4 by cropping the centre or by fitting it over a blurred copy of itself. Before you export, the app encodes three short samples of your clip and shows the measured file size, and the Discord presets warn when a file will be too big. Set the GIF dither, palette and loop count. MP4s use your graphics card's encoder when there is one. Adjust brightness, contrast, saturation and gamma; HDR phone video is converted to standard colour. Exports are named after the video.
 
-Export for the platform
-Every export setting is on one page: platform presets, format, quality, the save folder, file names, and joining cuts, with a summary of exactly what you will get. Tune GIFs with dither, palette, and loop controls, or export MP4s with hardware encoding when your GPU supports it. Reframe 16:9 into 9:16 for Shorts, Reels, and TikTok with a blurred-background fill instead of black bars. Speed, rotate, mute, audio-only, and colour adjustments are all built in, and the preview shows the colour you will export.
+Keep your work
+Save a project with the video, the saved parts, captions, stickers and export settings. Unsaved work is recovered after a crash. Undo and redo, a history of your exports, and five colour themes.
 
-More
-Record your screen straight into the editor. Choose from five looks, from a clean light Studio theme to Graphite dark. Free and open source. FFmpeg is included.
+FFmpeg is included. VideoKidnapper is free and open source under the Apache 2.0 licence.
 ```
 
 ### What's new in this version (Store field: "What's new in this version")
 
-User-facing changes only, no repo/doc housekeeping. Update this each
-release. For 1.9.2:
+User-facing changes since the version live in the Store. The Store is on
+1.9.1, so this covers 1.9.2 and 1.9.3. Rewrite it for each submission.
 
 ```
-- Typing in a caption no longer triggers shortcuts. With Num Lock on, an "s" no longer saves or opens Save As.
-- Pressing Play no longer opens a black console window, and pausing and playing quickly no longer closes the app.
-- Easier trimming: bold handles you can grab, the parts being cut are faded, the arrow keys step one frame, and the timeline says exactly what will be kept.
-- Everything happens in one window. Saving, exporting, setup and the shortcuts list no longer open popups.
-- Smoother preview and playback, 4K included, and every installed font now works for captions.
-- Many fixes to exports, projects, subtitle import and downloads.
+- Exports now match the preview. Quality sets the frame's short side (480p, 720p, 1080p or the source size), so a 1080p clip at Medium comes out 1280x720 instead of 720x406, and MP4s keep the source frame rate.
+- The file size shown before you export is measured from three short samples of your clip, so it is close to the real size.
+- Everything happens in one window: saving, recovering work, exporting, Setup and the shortcuts list no longer open separate windows.
+- Easier trimming: handles you can grab, the parts being cut are faded, the arrow keys step one frame, and the timeline says what will be kept.
+- Discord presets warn when a file will be too big, and Export says when a frame shape cuts off part of the picture.
+- Captions start at a size that suits the video, outlines scale with it, and every installed font works.
+- Smoother preview and playback, 4K included. Typing in a caption no longer triggers shortcuts, and Play no longer opens a console window.
+- Many fixes to exports, joined clips, batch export, subtitle import, projects and downloads.
 ```
 
 ### Product features (Store field: "Product features", one per line)
 
-Paste these one per line into the Store's "Product features" list. The
-Store caps this at 20 lines, so adding one means merging or dropping
-one.
+Up to 20 lines. Adding one means merging or dropping one.
 
 ```
-Download from YouTube, Instagram, X, Reddit, Bluesky, Facebook, and 1,000+ more sites
-Paste a link or press Ctrl+V from anywhere to start, or batch a whole list of links
-Reads browser cookies for private and age-gated videos
-Three clear steps, Import, Edit, Export, with all of editing on one screen
-Frame-accurate track timeline with a filmstrip and waveform
-Save multiple cuts, reorder them, and export separately or stitched together
-Captions with outline, shadow, bold, italic, and multiple lines
-Preview matches the exported frame exactly, colour included
-Motion-tracked captions that follow a moving subject across the frame
-One-click Auto-track, or set the caption's motion path by hand
-Whisper auto-captions and .srt / .vtt import
-Logo, watermark, and sticker overlays placed anywhere, or pasted from the clipboard
-Animated GIF, APNG, and WebP stickers that loop on the video
-GIF tuning with dither, palette, and loop controls
-Hardware-encoded MP4 export with time remaining shown while it runs
-Reframe 16:9 to 9:16 for Shorts, Reels, and TikTok with a blurred-background fill
-Speed, rotate, mute, audio-only, and colour adjustment
-Exports named after the video, with a choice of naming styles
-Five looks: Studio, Graphite, Cream retro tech, Fallout, and Retro
-Runs fully offline, free and open source, no account, no watermark, FFmpeg included
+Download from YouTube, Instagram, X, Reddit, Bluesky, Facebook and many more sites
+Paste a link or press Ctrl+V anywhere, or download a list of links
+Uses your browser's login for private and age-restricted videos
+Open a file, drop one on the preview, or record your screen
+Timeline with a filmstrip and waveform; arrow keys step one frame
+Save several parts and export them separately or joined with a transition
+Captions with any font, outline, shadow, box, bold, italic and several lines
+Long captions wrap to fit the frame
+Captions that follow a moving subject, tracked for you or set by hand
+Import .srt and .vtt subtitles
+Logos, watermarks and animated stickers, or paste a copied image
+The preview shows exactly the frame the export produces
+Presets for YouTube, Shorts, Reels, TikTok, X, Bluesky, Discord and Slack
+Reframe 16:9 to 9:16, 1:1, 4:5 or 3:4 with a centre crop or blurred fill
+File size measured before you export, with a warning for Discord limits
+GIF dither, palette and loop controls
+Hardware-encoded MP4 when your graphics card supports it
+Speed, rotate, crop, mute, audio-only and colour adjustment
+Projects with undo, redo and crash recovery
+Runs on your PC: no account, no upload, no watermark; FFmpeg included
 ```
 
 ---
 
-## Website / GitHub
+## Website and GitHub
 
-### Tagline (one line)
+### One line
 
-Grab a video from the web, cut the part you want, caption it, and export a GIF or MP4. No watermark, no account, no upload.
+Cut part of a video into a GIF, MP4 or MP3, with captions, sized for where you post it. Runs on your computer: no account, no upload, no watermark.
 
-### Feature bullets
+### GitHub "About" description (350 characters at most)
 
 ```
-Three steps, Import, Edit, Export, with all of editing on one screen and no scrolling.
-Download from YouTube, Instagram, X, Reddit, Bluesky, Facebook, and 1,000+ sites. Paste a link or Ctrl+V from anywhere.
-Frame-accurate track timeline. Save multiple cuts and export them separately or stitched.
-Captions with outline, shadow, bold, and multiple lines. The preview matches the export exactly.
-Motion-tracked captions that follow a moving subject. Drag the path or one-click Auto-track.
-Whisper auto-captions and .srt / .vtt import.
-Logo, watermark, and sticker or GIF overlays. Drag anywhere, or paste from the clipboard.
-GIF tuning (dither, palette, loop) and hardware-encoded MP4s.
-Reframe 16:9 to 9:16 for Shorts, Reels, and TikTok with a blurred-background fill.
-Built-in screen recording.
-Runs fully offline. No upload, no account, no watermark. Open source, FFmpeg included.
+Desktop app that turns part of a video into a GIF, MP4 or MP3. Download from YouTube, X, Instagram, Reddit and more, or open a file; trim on a timeline, add captions and stickers, reframe to 9:16, and export sized for Discord, TikTok, Shorts or Reels. Runs on your computer: no account, no upload, no watermark. Windows, macOS, Linux.
 ```

@@ -6,13 +6,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>VideoKidnapper: download, trim &amp; caption clips into GIFs and MP4s</title>
-  <meta name="description" content="Free, open-source desktop tool: download clips from YouTube, X, Instagram, Reddit and more, trim them, add pixel-accurate captions, and export polished GIFs or MP4s. Fully offline, no watermark, no account.">
+  <meta name="description" content="Free, open-source desktop app for Windows, macOS and Linux. Download a clip from YouTube, X, Instagram, Reddit and other sites, or open a file, cut the part you want, add captions, and export a GIF, MP4 or MP3. No account, no upload, no watermark.">
   <link rel="icon" type="image/svg+xml" href="assets/branding/logo-mark.svg">
   <link rel="icon" type="image/png" sizes="64x64" href="assets/branding/favicon-64.png">
   <link rel="apple-touch-icon" href="assets/branding/logo-512.png">
   <link rel="stylesheet" href="styles.css">
   <meta property="og:title" content="VideoKidnapper">
-  <meta property="og:description" content="Grab a video from the web, cut the part you want, caption it, and export a GIF or MP4. No watermark, no account, no upload.">
+  <meta property="og:description" content="Cut part of a video into a GIF, MP4 or MP3, with captions, sized for where you post it. Runs on your computer: no account, no upload, no watermark.">
   <meta property="og:image" content="https://aes256afro.github.io/VideoKidnapper/assets/branding/logo-card-1280x720.png">
 </head>
 <body>
@@ -33,47 +33,48 @@
 <header class="hero">
   <img class="logo" src="assets/branding/logo.svg" alt="VideoKidnapper logo: a balaclava in a retro stamp">
   <h1>VideoKidnapper</h1>
-  <p class="tagline">Grab a video from the web, cut the part you want, caption it,
-    and export a GIF or MP4. No watermark, no account, no upload.</p>
+  <p class="tagline">Bring in a clip from a link, a file or your screen, cut the part you want,
+    add captions, and export a GIF, MP4 or MP3 sized for where you post it.
+    It runs on your computer: no account, no upload, no watermark.</p>
   <div class="cta-row">
     <a class="btn primary" href="https://apps.microsoft.com/detail/9N4BMTK8Q7KG"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><rect x="1" y="1" width="10" height="10" fill="#F25022"/><rect x="13" y="1" width="10" height="10" fill="#7FBA00"/><rect x="1" y="13" width="10" height="10" fill="#00A4EF"/><rect x="13" y="13" width="10" height="10" fill="#FFB900"/></svg> Get it from Microsoft Store</a>
     <a class="btn" id="dl-mac" href="#download">⬇ Download for macOS</a>
     <a class="btn" id="dl-linux" href="https://github.com/AES256Afro/VideoKidnapper/releases/latest/download/VideoKidnapper-x86_64.AppImage">⬇ Download for Linux</a>
     <a class="btn" href="https://github.com/AES256Afro/VideoKidnapper">★ Star on GitHub</a>
   </div>
-  <p class="badges" id="version-badge">Free &amp; open source · Apache-2.0 · On the Microsoft Store · Windows + macOS + Linux</p>
-  <img class="demo" src="assets/screenshots/demo.gif" alt="Animated tour of VideoKidnapper: import a link, trim and caption it on the timeline, then export">
+  <p class="badges" id="version-badge">Free and open source · Apache-2.0 · Windows, macOS and Linux</p>
+  <img class="demo" src="assets/screenshots/demo.gif" alt="VideoKidnapper: a link goes in, a part is marked on the timeline, a caption is typed, the frame is reframed to 9:16, and the Export page opens">
+  <p class="credit">Footage: <em>Big Buck Bunny</em>, © Blender Foundation, <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a></p>
 </header>
 
 <section id="features">
   <div class="container">
-    <h2>Everything between “saw a clip” and “posted it”</h2>
-    <p class="lede">One app handles the whole trip: grab the clip, cut it, caption it, and export something that looks right on every platform, and your video never leaves your machine.</p>
+    <h2>What it does</h2>
     <div class="features-grid">
-      <div class="feature"><div class="icon">🎯</div><h3>Multi-platform downloads</h3>
-        <p>Paste a link from YouTube, Instagram, X/Twitter, Reddit, Bluesky, or Facebook. Batch queues, automatic retries with resume, and one-click yt-dlp updates keep it working.</p></div>
-      <div class="feature"><div class="icon">✂️</div><h3>Multi-range trimming</h3>
-        <p>Save any number of cuts from one source on a track timeline with a filmstrip, live waveform, and frame-accurate in/out points. Export them separately or join them with transitions.</p></div>
-      <div class="feature"><div class="icon">💬</div><h3>Pixel-accurate captions</h3>
-        <p>Text layers with outline, shadow, bold/italic, multiline wrap, per-layer timing and fades. What you see in the preview is exactly what ffmpeg exports.</p></div>
-      <div class="feature"><div class="icon">🏃</div><h3>Motion-tracked captions</h3>
-        <p>Pin a caption to a moving subject and it follows them across the frame, like the “click for more” memes. Drag to set the path, or one-click <strong>Auto-track</strong> and let OpenCV follow the subject for you.</p></div>
-      <div class="feature"><div class="icon">🗣️</div><h3>Whisper auto-captions</h3>
-        <p>One click transcribes the trim range into time-synced caption layers. SRT and VTT import works too: drop the file, get layers.</p></div>
-      <div class="feature"><div class="icon">🖼️</div><h3>Image &amp; logo overlays</h3>
-        <p>Watermarks, reaction stickers, and animated GIF overlays. Drag them anywhere on the frame with per-layer scale, opacity, and timing. Paste straight from the clipboard.</p></div>
-      <div class="feature"><div class="icon">🎞️</div><h3>GIFs that fit</h3>
-        <p>Dither algorithm, motion-weighted palettes, and loop control: tuned two-pass encoding instead of the muddy default every other tool ships.</p></div>
-      <div class="feature"><div class="icon">📱</div><h3>Shorts-ready aspect fill</h3>
-        <p>16:9 → 9:16 with the blurred-background fill look (or a clean crop), aspect presets for every platform, plus speed, rotate, mute, and color grading.</p></div>
-      <div class="feature"><div class="icon">⚡</div><h3>Hardware encoding</h3>
-        <p>NVENC, QuickSync, VideoToolbox, and AMF are probed automatically with clean software fallback. Screen recording is built in, too.</p></div>
-      <div class="feature"><div class="icon">💾</div><h3>Projects with recovery</h3>
-        <p>Save trims, ranges, captions, overlays, and export choices in a portable .vidkid project. Atomic autosaves recover interrupted work.</p></div>
-      <div class="feature"><div class="icon">⬆️</div><h3>Install-aware updates</h3>
-        <p>On Windows, Restart to update downloads the new version, checks its checksum, installs it and reopens the app. Store, pip, and APT installs use their native update route.</p></div>
-      <div class="feature"><div class="icon">🔒</div><h3>Private by design</h3>
-        <p>No upload, no account, no telemetry, no watermark. Apache-2.0 open source with a plugin API, and your clips stay on your disk.</p></div>
+      <div class="feature"><h3>Download from a link</h3>
+        <p>YouTube, Instagram, X, Reddit, Bluesky, Facebook and the other sites yt-dlp supports. Paste a link, press Ctrl+V anywhere in the app, or download a list in one go. Your browser's login works for private and age-restricted videos.</p></div>
+      <div class="feature"><h3>Cut it on a timeline</h3>
+        <p>A timeline with a filmstrip and the audio waveform. The arrow keys step one frame. Save several parts of one video and export them separately, or joined with a cut, crossfade or fade.</p></div>
+      <div class="feature"><h3>Captions</h3>
+        <p>Any installed font, with outline, shadow, background box, bold, italic and several lines. Long captions wrap to fit the frame. Import .srt and .vtt subtitle files.</p></div>
+      <div class="feature"><h3>Captions that follow a subject</h3>
+        <p>Drag a caption along a path, or pick the subject and let the built-in tracker follow it through the shot.</p></div>
+      <div class="feature"><h3>Stickers and logos</h3>
+        <p>Images, including animated GIF, APNG and WebP, placed anywhere with their own size, opacity and timing. A copied image pastes straight in.</p></div>
+      <div class="feature"><h3>Preview matches the export</h3>
+        <p>The preview shows the frame the export produces, with the crop, rotation, frame shape and colour applied, so captions and stickers land where you put them.</p></div>
+      <div class="feature"><h3>Presets for where it is going</h3>
+        <p>YouTube, Shorts, Reels, TikTok, X, Bluesky, Discord (8 MB and 25 MB), Slack and web embeds. Reframe 16:9 to 9:16 by cropping the centre or fitting it over a blurred copy.</p></div>
+      <div class="feature"><h3>Size measured before you export</h3>
+        <p>Three short samples of your clip are encoded with your settings, so the size shown is close to the real one. Discord presets warn when the file will be too big.</p></div>
+      <div class="feature"><h3>GIF and MP4 options</h3>
+        <p>GIF dither, palette and loop count. MP4s use the graphics card's encoder when there is one. HDR phone video is converted to standard colour.</p></div>
+      <div class="feature"><h3>Projects and recovery</h3>
+        <p>Save the video, parts, captions, stickers and export settings in a .vidkid project. Unsaved work is recovered after a crash.</p></div>
+      <div class="feature"><h3>Updates</h3>
+        <p>On Windows, Restart to update downloads the new version, checks it and reopens the app. Store, pip and APT installs update the usual way.</p></div>
+      <div class="feature"><h3>Runs on your computer</h3>
+        <p>No account, no upload, no telemetry, no watermark. <a href="privacy.html">Every connection the app makes</a> is listed in the privacy policy.</p></div>
     </div>
   </div>
 </section>
@@ -81,29 +82,29 @@
 <section id="download">
   <div class="container">
     <h2>Download</h2>
-    <p class="lede">No Python required for any of these. <span id="latest-note">Latest release on <a href="https://github.com/AES256Afro/VideoKidnapper/releases/latest">GitHub</a>.</span></p>
+    <p class="lede">None of these need Python. <span id="latest-note">Every release is on <a href="https://github.com/AES256Afro/VideoKidnapper/releases">GitHub</a>.</span></p>
     <div class="dl-grid">
       <div class="dl-card">
-        <h3>🪟 Windows</h3>
-        <p class="sub">Windows 10/11, 64-bit</p>
+        <h3>Windows</h3>
+        <p class="sub">Windows 10 and 11, 64-bit</p>
         <a class="btn primary" href="https://apps.microsoft.com/detail/9N4BMTK8Q7KG"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><rect x="1" y="1" width="10" height="10" fill="#F25022"/><rect x="13" y="1" width="10" height="10" fill="#7FBA00"/><rect x="1" y="13" width="10" height="10" fill="#00A4EF"/><rect x="13" y="13" width="10" height="10" fill="#FFB900"/></svg> Microsoft Store</a>
         <a class="btn" id="dl-win-setup" href="https://github.com/AES256Afro/VideoKidnapper/releases/latest">Installer (Setup.exe)</a>
         <a class="btn" href="https://github.com/AES256Afro/VideoKidnapper/releases/latest/download/VideoKidnapper.exe">Portable .exe</a>
-        <p class="alt"><strong>Microsoft Store is the easiest:</strong> signed by Microsoft (no security warning) and auto-updates. The installer adds a Start Menu entry and clean uninstall; the portable build is a single double-click file. If FFmpeg is missing, first-run setup explains the verified download and asks before installing it.</p>
+        <p class="alt">The Store version includes FFmpeg and updates through the Store. The installer and the portable .exe download FFmpeg on first start, after you approve it, and update themselves with <strong>Restart to update</strong>.</p>
       </div>
       <div class="dl-card">
-        <h3>🍎 macOS</h3>
-        <p class="sub">macOS 11+ · Apple Silicon &amp; Intel</p>
-        <a class="btn primary" id="dl-mac-arm" href="https://github.com/AES256Afro/VideoKidnapper/releases/latest">Apple Silicon (.dmg)</a>
-        <a class="btn" id="dl-mac-intel" href="https://github.com/AES256Afro/VideoKidnapper/releases/latest">Intel (.dmg)</a>
-        <p class="alt">FFmpeg bundled. Signed and notarized by Apple, so it opens with a normal double-click — no security prompt. Or <code>pip install videokidnapper</code>.</p>
+        <h3>macOS</h3>
+        <p class="sub">macOS 11 or later, Apple Silicon and Intel</p>
+        <a class="btn primary" id="dl-mac-arm" href="https://github.com/AES256Afro/VideoKidnapper/releases">Apple Silicon (.dmg)</a>
+        <a class="btn" id="dl-mac-intel" href="https://github.com/AES256Afro/VideoKidnapper/releases">Intel (.dmg)</a>
+        <p class="alt">Includes FFmpeg. Signed and notarized by Apple, so it opens with a double-click. <span id="mac-note"></span></p>
       </div>
       <div class="dl-card">
-        <h3>🐧 Linux</h3>
-        <p class="sub">Ubuntu 22.04+, Debian 12+, Fedora 36+, Bazzite, SteamOS</p>
+        <h3>Linux</h3>
+        <p class="sub">glibc 2.35 or later: Ubuntu 22.04, Debian 12, Fedora 36, Bazzite, SteamOS 3 and newer</p>
         <a class="btn primary" href="https://github.com/AES256Afro/VideoKidnapper/releases/latest/download/VideoKidnapper-x86_64.AppImage">AppImage (FFmpeg included)</a>
         <a class="btn" id="dl-deb" href="https://github.com/AES256Afro/VideoKidnapper/releases/latest">.deb package</a>
-        <p class="alt">The AppImage runs anywhere, including immutable distros like Bazzite. Debian/Ubuntu users can also add the APT repo below for automatic updates.</p>
+        <p class="alt">The AppImage includes FFmpeg and runs on immutable distributions such as Bazzite. On Debian and Ubuntu, the APT repository below brings updates with <code>apt upgrade</code>.</p>
       </div>
     </div>
   </div>
@@ -112,22 +113,22 @@
 <section id="linux">
   <div class="container">
     <h2>Installing on Linux</h2>
-    <p class="lede">Pick whichever style fits your distro. Every route gives you the same app.</p>
+    <p class="lede">Each route installs the same app.</p>
 
-    <h4 class="install-h">AppImage <span class="tagchip">any distro · Bazzite / SteamOS friendly</span></h4>
+    <h4 class="install-h">AppImage <span class="tagchip">any distribution, including Bazzite and SteamOS</span></h4>
     <div class="codeblock"><button class="copy">Copy</button><pre>wget https://github.com/AES256Afro/VideoKidnapper/releases/latest/download/VideoKidnapper-x86_64.AppImage
 chmod +x VideoKidnapper-x86_64.AppImage
 ./VideoKidnapper-x86_64.AppImage</pre></div>
-    <p class="install-note">FFmpeg is bundled, so there is nothing else to install. For an app-menu entry and icon, add it with <a href="https://flathub.org/apps/it.mijorus.gearlever">Gear Lever</a>.</p>
+    <p class="install-note">FFmpeg is included. <a href="https://flathub.org/apps/it.mijorus.gearlever">Gear Lever</a> adds it to the app menu.</p>
 
-    <h4 class="install-h">APT repository <span class="tagchip">Ubuntu · Debian · Mint · auto-updates</span></h4>
+    <h4 class="install-h">APT repository <span class="tagchip">Ubuntu, Debian, Mint, with updates</span></h4>
     <div class="codeblock"><button class="copy">Copy</button><pre>sudo install -d /etc/apt/keyrings
 curl -fsSL https://aes256afro.github.io/apt/videokidnapper.asc | sudo tee /etc/apt/keyrings/videokidnapper.asc &gt; /dev/null
 echo "deb [signed-by=/etc/apt/keyrings/videokidnapper.asc] https://aes256afro.github.io/apt stable main" | sudo tee /etc/apt/sources.list.d/videokidnapper.list
 sudo apt update &amp;&amp; sudo apt install videokidnapper</pre></div>
-    <p class="install-note">One-time setup; new versions then arrive through your normal <code>sudo apt upgrade</code>.</p>
+    <p class="install-note">Set it up once; new versions then arrive with <code>sudo apt upgrade</code>. FFmpeg comes from your distribution.</p>
 
-    <h4 class="install-h">Direct .deb <span class="tagchip">Ubuntu · Debian · no repo setup</span></h4>
+    <h4 class="install-h">The .deb on its own <span class="tagchip">Ubuntu, Debian, no updates</span></h4>
     <div class="codeblock"><button class="copy">Copy</button><pre>wget "$(curl -fsSL https://api.github.com/repos/AES256Afro/VideoKidnapper/releases/latest | grep -o 'https://[^"]*_amd64\.deb')"
 sudo apt install ./videokidnapper_*_amd64.deb</pre></div>
 
@@ -146,7 +147,7 @@ videokidnapper</pre></div>
     <a href="https://github.com/AES256Afro/VideoKidnapper/issues">Issues</a> ·
     <a href="privacy.html">Privacy</a>
   </p>
-  <p class="fine">VideoKidnapper is licensed under Apache-2.0. Downloading from platforms may be subject to their terms of service and applicable copyright law, and you are responsible for how you use it. The app is a personal utility for video you have the right to use.</p>
+  <p class="fine">VideoKidnapper is licensed under Apache-2.0. It is for video you have the right to use. Downloading from a site may break its terms of service, and re-posting content you don't own may break copyright law; checking that is your responsibility.</p>
 </footer>
 
 <script>
@@ -159,6 +160,18 @@ document.querySelectorAll('.codeblock .copy').forEach(function (btn) {
     });
   });
 });
+
+function setMacLinks(rel) {
+  function find(re) {
+    var a = rel.assets.find(function (a) { return re.test(a.name); });
+    return a ? a.browser_download_url : null;
+  }
+  var arm = find(/-macos-arm64\.dmg$/), intel = find(/-macos-x86_64\.dmg$/);
+  var armBtn = document.getElementById('dl-mac-arm');
+  var intelBtn = document.getElementById('dl-mac-intel');
+  if (arm && armBtn) armBtn.href = arm;
+  if (intel && intelBtn) intelBtn.href = intel;
+}
 
 // Resolve exact versioned asset links from the latest GitHub release.
 // Static fallbacks (the hrefs already in the HTML) cover API failures.
@@ -176,15 +189,26 @@ fetch('https://api.github.com/repos/AES256Afro/VideoKidnapper/releases/latest')
     if (setup && winSetup) winSetup.href = setup;
     var debBtn = document.getElementById('dl-deb');
     if (deb && debBtn) debBtn.href = deb;
-    var macArm = asset(/-macos-arm64\.dmg$/), macIntel = asset(/-macos-x86_64\.dmg$/);
-    var macArmBtn = document.getElementById('dl-mac-arm');
-    var macIntelBtn = document.getElementById('dl-mac-intel');
-    if (macArm && macArmBtn) macArmBtn.href = macArm;
-    if (macIntel && macIntelBtn) macIntelBtn.href = macIntel;
     if (rel.tag_name) {
       document.getElementById('version-badge').textContent =
-        'Free & open source · Apache-2.0 · On the Microsoft Store · Windows + macOS + Linux · latest: ' + rel.tag_name;
+        'Free and open source · Apache-2.0 · Windows, macOS and Linux · latest: ' + rel.tag_name;
     }
+    if (!asset(/-macos-arm64\.dmg$/)) {
+      // A release can go out before its Mac build (notarization). Link
+      // the newest release that has one, and say which it is.
+      return fetch('https://api.github.com/repos/AES256Afro/VideoKidnapper/releases?per_page=10')
+        .then(function (r) { return r.ok ? r.json() : []; })
+        .then(function (list) {
+          var withMac = list.find(function (r) {
+            return !r.draft && r.assets.some(function (a) { return /-macos-arm64\.dmg$/.test(a.name); });
+          });
+          if (!withMac) return;
+          setMacLinks(withMac);
+          var note = document.getElementById('mac-note');
+          if (note) note.textContent = 'The newest Mac build is ' + withMac.tag_name + '; ' + rel.tag_name + ' for Mac is not out yet.';
+        });
+    }
+    setMacLinks(rel);
   })
   .catch(function () { /* fallbacks stay in place */ });
 </script>
