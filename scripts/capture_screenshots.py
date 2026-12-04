@@ -110,12 +110,30 @@ def load_demo(app):
     editor = app.trim_tab
     editor._load_path(str(DEMO_VIDEO))
     wait_for_editor_assets(app, editor)
-    # The media card's thumbnail arrives from a background thread.
-    deadline = time.time() + 8.0
-    while editor._media_thumb is None and time.time() < deadline:
-        app.update()
-        time.sleep(0.05)
+    _set_media_thumbnail(editor)
     return editor
+
+
+def _set_media_thumbnail(editor):
+    """Fill the media card's thumbnail on the Tk thread.
+
+    The app fetches it on a worker that hands it back with ``after()``,
+    which Tkinter only accepts from another thread while ``mainloop()``
+    runs. These scripts pump the window with ``update()`` instead, so the
+    hand-off is dropped and the card stays blank. The running app is not
+    affected.
+    """
+    import customtkinter as ctk
+
+    from videokidnapper.core.preview import get_frame_at
+    frame = get_frame_at(str(DEMO_VIDEO), 1.0, max_height=72)
+    if frame is None:
+        return
+    frame = frame.copy()
+    frame.thumbnail((64, 36))
+    editor._media_thumb = ctk.CTkImage(light_image=frame, dark_image=frame,
+                                       size=frame.size)
+    editor.media_thumb.configure(image=editor._media_thumb)
 
 
 def add_caption(editor, text, start=None):
@@ -252,7 +270,14 @@ def shot_projects():
     """Import's recent projects, with the bar offering to recover an autosave."""
     from videokidnapper.utils import project_files, settings
     state = {"range": [1.0, 4.0], "queued": [], "layers": [], "images": []}
-    saved = settings._SETTINGS_PATH.with_name("Summer cut.vidkid")
+    # Recent projects shows the file's full path: keep the capturing
+    # machine's user folder out of it when the generic folder can be made.
+    folder = Path(_DISPLAY_FOLDER)
+    try:
+        folder.mkdir(parents=True, exist_ok=True)
+    except OSError:
+        folder = settings._SETTINGS_PATH.parent
+    saved = folder / "Summer cut.vidkid"
     document = project_files.build_document(DEMO_VIDEO, state, {}, saved)
     project_files.save_document(saved, document)
     settings.add_recent_project(saved)
@@ -272,9 +297,12 @@ def shot_update_prompt():
     """
     from videokidnapper.ui import update_prompt
     from videokidnapper.utils.github_update import build_update_plan
+    # A Windows Setup install, as the built app sees itself.
     update_prompt.build_update_plan = (
-        lambda release_url=None: build_update_plan("setup", release_url))
+        lambda release_url=None: build_update_plan(
+            "setup", release_url, platform_name="win32", frozen=True))
     app = new_app()
+    load_demo(app)
     app.show_workspace("edit")
     # One patch ahead of this build, so the bar offers a real-looking update.
     from videokidnapper import __version__
