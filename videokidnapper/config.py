@@ -104,6 +104,19 @@ MEDIA_DIR = DOWNLOADS_DIR / "VideoKidnapper"
 
 THEME_COLOR = "#1a73e8"
 
+# Caption sizes in TEXT_STYLES are pixels on a 540-line frame. drawtext
+# draws in the frame's own pixels, so a fixed 24 was 2% of a 1080p frame
+# and under 1% of 4K: unreadable. New captions scale by the short side.
+CAPTION_REFERENCE_SIDE = 540
+
+
+def caption_size(base: int, frame_short_side: int = 0) -> int:
+    """A style's font size for a frame whose shorter side is given."""
+    if frame_short_side <= CAPTION_REFERENCE_SIDE:
+        return int(base)
+    return int(round(base * frame_short_side / CAPTION_REFERENCE_SIDE))
+
+
 TEXT_STYLES = {
     "Subtitle": {
         "position": "bottom_center",

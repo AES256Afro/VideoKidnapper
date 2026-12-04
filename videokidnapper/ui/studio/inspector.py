@@ -31,7 +31,7 @@ from videokidnapper.ui.image_layers import POSITION_ANCHORS
 from videokidnapper.ui.studio import controls as C
 from videokidnapper.ui.studio.color_palette import ColorPalette
 from videokidnapper.ui.studio.icons import icon_button
-from videokidnapper.ui.theme import button
+from videokidnapper.ui.theme import button, set_enabled
 from videokidnapper.utils import settings
 from videokidnapper.utils.time_format import hms_to_seconds, seconds_to_hms
 
@@ -584,7 +584,8 @@ class SpeechCaptions(ctk.CTkFrame):
         self.running = True
         self._model = model
         self.model_menu.configure(state="disabled")
-        self.go_btn.configure(text="Stop", state="normal")
+        self.go_btn.configure(text="Stop")
+        set_enabled(self.go_btn, True)
         self.bar.set(0)
         self.bar.pack(fill="x", pady=(6, 0), before=self.status)
         self._say(f"Transcribing with {model}… The first use of a model "
@@ -599,13 +600,15 @@ class SpeechCaptions(ctk.CTkFrame):
 
     def set_stopping(self):
         if self.running:
-            self.go_btn.configure(text="Stopping…", state="disabled")
+            self.go_btn.configure(text="Stopping…")
+            set_enabled(self.go_btn, False)
 
     def set_result(self, message, level="info"):
         """Back to ready, saying what happened (or why nothing could)."""
         self.running = False
         self.model_menu.configure(state="normal")
-        self.go_btn.configure(text="Generate captions", state="normal")
+        self.go_btn.configure(text="Generate captions")
+        set_enabled(self.go_btn, True)
         self.bar.pack_forget()
         self._say(message, {"success": T.SUCCESS, "warn": T.WARN,
                             "error": T.DANGER}.get(level, T.TEXT_MUTED))

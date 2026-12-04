@@ -109,8 +109,29 @@ def parse_srt_file(path):
     return parse_srt(read_subtitle_text(path))
 
 
-def srt_to_text_layers(entries, style_preset="Subtitle"):
-    """Turn parsed entries into TextLayersPanel-compatible layer dicts."""
+def caption_fontsize(frame_height=None):
+    """Caption size for a frame ``frame_height`` pixels tall.
+
+    Font size is in frame pixels, so a fixed 24 is readable at 480p but
+    about 2% of the height at 1080p and less at 4K. Without a height the
+    historical 24 stays.
+    """
+    try:
+        height = float(frame_height or 0)
+    except (TypeError, ValueError):
+        height = 0.0
+    if height <= 0:
+        return 24
+    return max(16, round(height * 0.045))
+
+
+def srt_to_text_layers(entries, style_preset="Subtitle", frame_height=None):
+    """Turn parsed entries into TextLayersPanel-compatible layer dicts.
+
+    ``frame_height`` is the height of the frame captions are laid out
+    in; the font size follows it (see ``caption_fontsize``).
+    """
+    fontsize = caption_fontsize(frame_height)
     layers = []
     for e in entries:
         layers.append({
@@ -119,7 +140,7 @@ def srt_to_text_layers(entries, style_preset="Subtitle"):
             "end":       e["end"],
             "style":     style_preset,
             "font":      "Arial",
-            "fontsize":  24,
+            "fontsize":  fontsize,
             "fontcolor": "white",
             "position":  "(w-tw)/2:h-th-20",
             "box":       True,

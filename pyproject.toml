@@ -49,10 +49,17 @@ dependencies = [
     "customtkinter>=5.2.0,<7.0",
     "Pillow>=10.0.0,<13.0",
     "mss>=9.0.0,<11.0",
-    "yt-dlp>=2024.0.0",
+    "yt-dlp>=2024.07.01",
     # Root certificates for Pythons that ship none (python.org on macOS);
     # see videokidnapper/utils/certs.py. yt-dlp also uses it when present.
     "certifi>=2026.10.18",
+    # Real-time preview with sound (core/playback.is_available). Without
+    # them the editor falls back to a silent frame-scrub preview.
+    "imageio-ffmpeg>=0.6.0",
+    "sounddevice>=0.5.5",
+    # numpy 2.2 needs Python 3.10; 3.9 keeps the last numpy it can install.
+    "numpy>=2.2.6; python_version >= '3.10'",
+    "numpy>=2.0.2; python_version < '3.10'",
 ]
 
 [project.optional-dependencies]

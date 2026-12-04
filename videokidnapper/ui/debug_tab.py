@@ -42,7 +42,7 @@ class DebugTab(ctk.CTkFrame):
     MAX_LINES = 5000
     FLUSH_MS = 200
     _LEVEL_COLORS = {
-        "INFO":    T.ACCENT_GLOW,
+        "INFO":    T.ACCENT,
         "WARN":    T.WARN,
         "WARNING": T.WARN,
         "ERROR":   T.DANGER,

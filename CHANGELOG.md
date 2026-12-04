@@ -9,6 +9,26 @@ All notable changes to this project are documented here. The format is based on 
 - **Exports come out the size and smoothness of the preview.** The Quality setting capped the frame's width, so a 1080p clip exported at Medium (the default) came out 720x406, and High (and the YouTube 1080p preset) 1080x608: a shrunken, softer copy of what the preview showed. The number is now the frame's short side, as in "720p": Low 480p, Medium 720p (1280x720), High 1080p (1920x1080), Ultra the source size. Nothing is ever scaled up, and portrait video gets the same treatment (720x1280 at Medium). The Quality hint says so, and the size estimate next to Export uses the same sizes.
 - **MP4s keep the source frame rate.** They were written at the GIF frame rate, so a 30 fps clip became 15 fps at Medium and looked choppy. An MP4 now keeps its source's rate up to 24 fps at Low, 30 at Medium and 60 at High and Ultra. GIF frame rates are unchanged.
 - **GIFs from untagged HD video no longer come out lighter** when no downscale runs (Ultra, or a source already at the preset size).
+- **Saving a range with Q, then exporting, no longer exports that range twice.** A selection that matches a saved range counts once.
+- **Batch export no longer crops every file with the Edit video's hand crop.** The batch summary also says when sound is muted.
+- **Captions start at a size that suits the video.** Style sizes were pixels, so 24 was tiny on 1080p and 4K. New, imported (SRT) and speech captions now scale with the frame's short side.
+- **The play, timecode and Start here / End here row stays visible** on shorter windows.
+- **← and → step exactly one frame** at 29.97 and 23.976 fps; they skipped and repeated frames before.
+- **A joined export gets the plain name** ("Title.mp4", not "Title_3.mp4"), and its parts are no longer left beside it. If the join fails, the parts are kept in the export folder.
+- **Joins with a transition keep the sound in step** with the picture, and use the chosen quality and hardware encoder.
+- **Slow-motion GIFs keep all their motion.**
+- **Stickers:** a still (single-frame) GIF no longer fails the export, and an unreadable image stops the export with a message instead of running forever.
+- **Screen recordings play at the right speed** on machines that capture fewer frames than asked.
+- **Playback stops when you leave Edit.**
+- **Open and Show in folder work on macOS** in History, Batch and Export; on macOS, Show in folder selects the file.
+- **GIF loop labels match what plays:** "3×" plays three times.
+- **Projects remember the video's title and link**, so export names stay the same after reopening. Loading a project no longer changes your export folder, and projects no longer store it.
+- **The cookie list offers every browser yt-dlp supports here**, including Safari on macOS, Chromium and Vivaldi.
+- **Easier to read:** the selected option in segmented controls is filled with the accent colour, disabled buttons look disabled, and the Cream, Graphite and Fallout themes meet 4.5:1 text contrast. Graphite's buttons are a lighter blue with dark text.
+- **Smaller fixes:** the timeline ruler reads 1:00 instead of 0:60; time boxes keep milliseconds; the waveform lines up when the audio is shorter than the video; the preview shows the last frame at the very end; a caption font whose path has an apostrophe is the font the export uses; settings are not wiped when the settings file cannot be read.
+- **CLI:** a range outside the video exits with an error instead of writing an empty file, a failed export exits 1, exports are named after the input, and opening a file with the app opens it in the window.
+- **A pip install plays the preview with sound** at full speed: the playback dependencies are now installed with it.
+- Hardened several file and network paths, and raised the minimum yt-dlp version.
 
 ## [1.9.2] — 2026-10-26
 

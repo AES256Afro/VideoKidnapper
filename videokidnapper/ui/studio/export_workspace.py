@@ -10,8 +10,6 @@ reached from here instead of from top-level tabs. Both are built the
 first time they are shown, by the app (see ``App._ensure_tab``).
 """
 
-import os
-import subprocess
 from pathlib import Path
 from tkinter import filedialog
 
@@ -29,6 +27,7 @@ from videokidnapper.ui.studio import controls as C
 from videokidnapper.ui.studio.export_progress import ExportProgress
 from videokidnapper.ui.theme import button
 from videokidnapper.utils.file_naming import NAMING_STYLES
+from videokidnapper.utils.file_open import open_path
 from videokidnapper.utils.time_format import seconds_to_hms
 
 FORMAT_SEGMENTS = ["MP4", "GIF", "MP3"]
@@ -293,10 +292,7 @@ class ExportWorkspace(ctk.CTkFrame):
     def _open_folder(self):
         folder = self.editor.options.get_output_folder()
         if folder and Path(folder).exists():
-            if os.name == "nt":
-                os.startfile(folder)  # noqa: S606 — user-chosen folder
-            else:
-                subprocess.Popen(["xdg-open", folder])
+            open_path(folder)
 
     def _remove_range(self, index):
         self.editor.remove_range(index)

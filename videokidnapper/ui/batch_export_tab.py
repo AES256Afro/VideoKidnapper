@@ -9,16 +9,15 @@ them all the same way" workflow — podcasts, stream exports, lectures.
 
 Layout: a queue table on the left (each row can override the target
 platform), and on the right the settings every file shares. Speed,
-rotate, frame shape and color come from the same settings Edit uses,
-so there's exactly one place to change them.
+rotate, frame shape, color and mute come from the same settings Edit
+uses, so there's exactly one place to change them. The hand crop does
+not: it belongs to the video it was drawn on.
 
 No per-file trim: each file is exported from 0 to its full duration.
 """
 
 from __future__ import annotations
 
-import os
-import subprocess
 import threading
 import time
 import tkinter as tk
@@ -33,7 +32,7 @@ from videokidnapper.ui import theme as T
 from videokidnapper.ui.platform_presets import PLATFORM_CHOICES, get_preset
 from videokidnapper.ui.studio import controls as C
 from videokidnapper.ui.studio.icons import icon_button
-from videokidnapper.ui.theme import button
+from videokidnapper.ui.theme import button, set_enabled
 from videokidnapper.utils import settings
 from videokidnapper.utils.threads import wait_for_thread
 from videokidnapper.utils.batch import (
@@ -49,6 +48,7 @@ from videokidnapper.utils.batch import (
     summarise,
 )
 from videokidnapper.utils.dnd import parse_dnd_files
+from videokidnapper.utils.file_open import open_path, reveal_path
 from videokidnapper.utils.size_estimator import human_bytes
 
 
@@ -80,6 +80,29 @@ def status_text(job: BatchJob) -> str:
     if job.status == STATUS_CANCELLED:
         return "Stopped"
     return "Waiting"
+
+
+def batch_options(edit_options: dict, audio_only: bool) -> dict:
+    """The Edit options a batch applies to every file.
+
+    The hand crop stays behind: it is a rectangle in the Edit video's
+    pixels, so on other files it cuts the wrong part of the frame.
+    """
+    options = {k: v for k, v in edit_options.items() if k != "crop"}
+    options["audio_only"] = audio_only
+    return options
+
+
+def inherited_lines(opts: dict, color: str) -> list[str]:
+    """The "Also applied, from Edit" summary for ``batch_options``."""
+    lines = [
+        f"Speed {opts['speed']:g}×  ·  Rotate {opts['rotate']}°",
+        f"Frame shape: {opts['aspect_preset']}",
+        color.replace("Color grade on: ", "Color: ") if color else "Color: unchanged",
+    ]
+    if opts.get("mute"):
+        lines.append("Sound: muted")
+    return lines
 
 
 def _discard_partial(path, since: float) -> None:
@@ -344,13 +367,10 @@ class BatchExportTab(ctk.CTkFrame):
             return
         opts = self.export_options.get_options()
         color = self.export_options.color_summary()
-        lines = [
-            f"Speed {opts['speed']:g}×  ·  Rotate {opts['rotate']}°",
-            f"Frame shape: {opts['aspect_preset']}",
-            color.replace("Color grade on: ", "Color: ") if color else "Color: unchanged",
-        ]
+        lines = inherited_lines(opts, color)
+        changed = color or opts.get("mute")
         self.inherited_label.configure(
-            text="\n".join(lines), text_color=T.WARN if color else T.TEXT)
+            text="\n".join(lines), text_color=T.WARN if changed else T.TEXT)
 
     def _pick_folder(self):
         var = self.export_options.output_folder_var
@@ -569,20 +589,14 @@ class BatchExportTab(ctk.CTkFrame):
         if not job.output_path or not Path(job.output_path).exists():
             self._notify("No output file yet (this row hasn't finished)", "warn")
             return
-        if os.name == "nt":
-            subprocess.Popen(["explorer", "/select,", job.output_path])
-        else:
-            subprocess.Popen(["xdg-open", str(Path(job.output_path).parent)])
+        reveal_path(job.output_path)
 
     def _open_source_folder(self, job: BatchJob) -> None:
         parent = str(Path(job.input_path).parent)
         if not Path(parent).exists():
             self._notify("Source folder no longer exists", "warn")
             return
-        if os.name == "nt":
-            os.startfile(parent)  # noqa: S606 — user-chosen path
-        else:
-            subprocess.Popen(["xdg-open", parent])
+        open_path(parent)
 
     def _reset_row_status(self, job: BatchJob) -> None:
         if self._running():
@@ -680,15 +694,17 @@ class BatchExportTab(ctk.CTkFrame):
 
         self._cancel.clear()
         self._stop_after.clear()
-        self.start_btn.configure(state="disabled", text="Running…")
-        self.stop_btn.configure(state="normal", text="Stop after this file")
+        self.start_btn.configure(text="Running…")
+        set_enabled(self.start_btn, False)
+        self.stop_btn.configure(text="Stop after this file")
+        set_enabled(self.stop_btn, True)
 
         # Read the settings here, on the Tk thread; the worker must not.
         batch_preset = self.quality_var.get()
-        batch_options = dict(self.export_options.get_options())
-        batch_options["audio_only"] = self.format_var.get() == "MP3"
+        options = batch_options(self.export_options.get_options(),
+                                audio_only=self.format_var.get() == "MP3")
         self._worker = threading.Thread(
-            target=self._run_batch, args=(batch_preset, batch_options), daemon=True)
+            target=self._run_batch, args=(batch_preset, options), daemon=True)
         self._worker.start()
 
     def _stop_batch(self) -> None:
@@ -703,7 +719,7 @@ class BatchExportTab(ctk.CTkFrame):
             self._notify("The queue will stop after this file", "warn")
         else:
             self._cancel.set()
-            self.stop_btn.configure(state="disabled")
+            set_enabled(self.stop_btn, False)
             self._notify("Stopping the queue…", "warn")
 
     def _run_batch(self, batch_preset: str, batch_options: dict) -> None:
@@ -807,8 +823,10 @@ class BatchExportTab(ctk.CTkFrame):
             history.refresh()
 
     def _finish_batch(self) -> None:
-        self.start_btn.configure(state="normal", text="Run queue")
-        self.stop_btn.configure(state="disabled", text="Stop after this file")
+        self.start_btn.configure(text="Run queue")
+        set_enabled(self.start_btn, True)
+        self.stop_btn.configure(text="Stop after this file")
+        set_enabled(self.stop_btn, False)
         self._update_summary()
         self._persist_jobs()
         # Settings changed while it ran apply to the rows still to do.
@@ -856,8 +874,4 @@ class BatchExportTab(ctk.CTkFrame):
         """Open the output file's folder."""
         if not job.output_path:
             return
-        folder = str(Path(job.output_path).parent)
-        if os.name == "nt":
-            subprocess.Popen(["explorer", "/select,", job.output_path])
-        else:
-            subprocess.Popen(["xdg-open", folder])
+        reveal_path(job.output_path)

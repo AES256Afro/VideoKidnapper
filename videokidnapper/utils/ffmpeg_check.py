@@ -1,7 +1,6 @@
 # SPDX-FileCopyrightText: 2026 AES256Afro <https://github.com/AES256Afro>
 # SPDX-License-Identifier: Apache-2.0
 import os
-import shutil
 import sys
 from pathlib import Path
 
@@ -27,14 +26,29 @@ def _bundled_candidates(binary_name):
         yield root / exe
 
 
-def _find_binary(binary_name):
-    found = shutil.which(binary_name)
-    if found:
-        return Path(found)
-    for candidate in _bundled_candidates(binary_name):
-        if candidate.exists():
+def _which_on_path(binary_name):
+    """``binary_name`` from an absolute PATH folder, or ``None``.
+
+    ``shutil.which`` on Windows looks in the current folder before PATH,
+    so an ``ffmpeg.exe`` left in Downloads would run when the CLI starts
+    there. Relative PATH entries are skipped for the same reason.
+    """
+    exe = f"{binary_name}.exe" if os.name == "nt" else binary_name
+    for folder in os.environ.get("PATH", "").split(os.pathsep):
+        if not folder or not os.path.isabs(folder):
+            continue
+        candidate = Path(folder) / exe
+        if candidate.is_file() and os.access(candidate, os.X_OK):
             return candidate
     return None
+
+
+def _find_binary(binary_name):
+    bundled = [c for c in _bundled_candidates(binary_name) if c.exists()]
+    # A frozen build trusts its own copy over whatever PATH holds.
+    if getattr(sys, "frozen", False) and bundled:
+        return bundled[0]
+    return _which_on_path(binary_name) or (bundled[0] if bundled else None)
 
 
 def find_ffmpeg():

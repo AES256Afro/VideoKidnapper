@@ -17,14 +17,16 @@ crossfade lines up perfectly: transition k starts at
 ``sum(durations[0..k-1]) - k * transition_duration``.
 """
 
+import json
 import os
 import subprocess
 import threading
 
+from videokidnapper.config import PRESETS
 from videokidnapper.core.ffmpeg.color import OUTPUT_COLOR_ARGS, TAG_WORKING_FILTER
 from videokidnapper.core.ffmpeg._internals import (
-    _encoder_quality_args, _get_ffmpeg, _get_ffprobe, _mkstemp_path,
-    _run_kwargs, pick_video_encoder,
+    _encoder_preference, _encoder_quality_args, _get_ffmpeg, _get_ffprobe,
+    _mkstemp_path, _run_kwargs, pick_video_encoder,
 )
 from videokidnapper.core.ffmpeg.probe import get_video_info
 
@@ -98,6 +100,10 @@ def _xfade_transition_name(kind):
 def _probe_clip_duration(path):
     """Return the duration in seconds of an already-encoded clip.
 
+    The picture's length where the file states it, else the file's. The
+    transitions are timed on the picture, and each clip's sound is padded
+    or cut to it (see ``_build_xfade_filter_complex``).
+
     Uses ffprobe with a short timeout. Falls back to 0.0 on any error —
     callers should treat 0.0 as "unknown, skip transitions to this clip".
     """
@@ -105,17 +111,27 @@ def _probe_clip_duration(path):
         result = subprocess.run(
             [
                 _get_ffprobe(), "-v", "error",
-                "-show_entries", "format=duration",
-                "-of", "default=nokey=1:noprint_wrappers=1",
-                str(path),
+                "-select_streams", "v:0",
+                "-show_entries", "stream=duration:format=duration",
+                "-of", "json",
+                "-i", str(path),
             ],
             capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=10,
             **_run_kwargs(),
         )
         if result.returncode != 0:
             return 0.0
-        return float(result.stdout.strip())
-    except (subprocess.TimeoutExpired, ValueError, FileNotFoundError):
+        data = json.loads(result.stdout)
+        for entry in [*(data.get("streams") or []), data.get("format") or {}]:
+            try:
+                value = float(entry.get("duration"))
+            except (TypeError, ValueError):
+                continue
+            if 0 < value < float("inf"):
+                return value
+        return 0.0
+    except (subprocess.TimeoutExpired, ValueError, FileNotFoundError,
+            AttributeError):
         return 0.0
 
 
@@ -155,11 +171,19 @@ def _build_xfade_filter_complex(
         last_v = out
 
     if has_audio:
-        last_a = "0:a"
+        # Each clip's sound is a little shorter than its picture, which
+        # is rounded up to a whole frame. Chained as they were, the
+        # crossfades pulled the sound earlier at every join (157 ms by
+        # the fifth clip at 15 fps). Fit each to its picture first.
+        for i, d in enumerate(durations):
+            parts.append(
+                f"[{i}:a]apad=whole_dur={d:.6f},atrim=end={d:.6f}[af{i}]"
+            )
+        last_a = "af0"
         for i in range(1, n):
             out = f"a{i}" if i < n - 1 else "aout"
             parts.append(
-                f"[{last_a}][{i}:a]acrossfade=d={t:.3f}[{out}]"
+                f"[{last_a}][af{i}]acrossfade=d={t:.3f}[{out}]"
             )
             last_a = out
 
@@ -176,6 +200,7 @@ def _build_xfade_filter_complex(
 def concat_clips_with_transition(
     input_paths, output_path, transition="cut", duration=0.5,
     progress_callback=None, cancel_event=None,
+    preset_name=None, options=None,
 ):
     """Concatenate ``input_paths`` using the requested transition kind.
 
@@ -183,6 +208,11 @@ def concat_clips_with_transition(
     demuxer (``-c copy``). Any other value re-encodes via filter_complex
     with xfade + acrossfade. The re-encode path is slower but unavoidable
     — xfade needs decoded frames to blend.
+
+    ``preset_name`` and ``options`` are the clips' own export settings:
+    the re-encode then picks the encoder the way the clips did (hardware
+    encoding off, Ultra's libx264) and uses the preset's quality. Without
+    them it uses Auto at a fixed quality of 20.
     """
     if transition not in CONCAT_TRANSITIONS:
         transition = "cut"
@@ -227,8 +257,9 @@ def concat_clips_with_transition(
             cancel_event=cancel_event,
         )
 
-    encoder = pick_video_encoder("auto")
-    q_args = _encoder_quality_args(encoder, 20)
+    encoder = pick_video_encoder(_encoder_preference(preset_name, options))
+    crf = PRESETS[preset_name]["video_crf"] if preset_name in PRESETS else 20
+    q_args = _encoder_quality_args(encoder, crf)
 
     cmd = [_get_ffmpeg(), "-y", "-hide_banner", "-loglevel", "error"]
     for p in input_paths:

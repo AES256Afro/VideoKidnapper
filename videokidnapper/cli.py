@@ -29,6 +29,7 @@ for _stream in (sys.stdout, sys.stderr):
 def _cli_main(args):
     """Run a single trim/download-and-trim operation without the GUI."""
     from videokidnapper.core.downloader import download_video
+    from videokidnapper.core.export_checks import clamp_range, export_output_ok
     from videokidnapper.core.ffmpeg_backend import (
         get_video_info, trim_to_gif, trim_to_video,
     )
@@ -49,6 +50,7 @@ def _cli_main(args):
         return 2
 
     src_path = args.file
+    title = None
     if args.url:
         print(f"Downloading {args.url}...", flush=True)
         result = download_video(args.url)
@@ -56,6 +58,7 @@ def _cli_main(args):
             print(f"Download failed: {result['error']}", file=sys.stderr)
             return 1
         src_path = result["path"]
+        title = result.get("title")
 
     if not src_path or not Path(src_path).exists():
         print(f"error: file not found: {src_path}", file=sys.stderr)
@@ -67,13 +70,28 @@ def _cli_main(args):
     except ProbeError as exc:
         print(f"error: cannot read {src_path}: {exc}", file=sys.stderr)
         return 1
+    duration = float(info.get("duration") or 0.0)
     start = args.start if args.start is not None else 0.0
-    end = args.end if args.end is not None else info["duration"]
+    end = args.end if args.end is not None else duration
+    if duration > 0:
+        kept = clamp_range(start, end, duration)
+        if kept is None:
+            print(f"error: nothing to export between {start}s and {end}s "
+                  f"(the video is {duration:.2f}s long)", file=sys.stderr)
+            return 2
+        start, end = kept
+    elif args.end is None or end - start <= 0:
+        # Some files (a browser's WebM recording) carry no length. The
+        # range cannot be checked against it, but an explicit one can run.
+        print("error: this file does not say how long it is; give --start "
+              "and an --end after it", file=sys.stderr)
+        return 2
 
     out = args.out
     if not out:
         ext = "gif" if gif else ("mp3" if args.audio_only else "mp4")
-        out = str(generate_export_path("cli", ext))
+        out = str(generate_export_path(
+            "cli", ext, source_name=title or Path(src_path).stem))
 
     options = {
         "speed":         args.speed,
@@ -105,6 +123,13 @@ def _cli_main(args):
     print()
     if not result:
         print("error: encoding failed", file=sys.stderr)
+        return 1
+    if not export_output_ok(result, args.audio_only):
+        try:
+            Path(result).unlink()
+        except OSError:
+            pass
+        print("error: the export came out empty", file=sys.stderr)
         return 1
     print(f"Wrote {result}")
     return 0
@@ -172,11 +197,39 @@ def _selftest():
     return 1 if failed else 0
 
 
+def gui_open_path(argv):
+    """The file to open in the GUI when ``argv`` is just one existing file.
+
+    The Linux desktop entry passes the opened file as the only argument,
+    and so does Windows for a file dropped on the exe. Those builds have
+    no console, so treating it as CLI input exited with no window.
+    """
+    if len(argv) != 1 or argv[0].startswith("-"):
+        return None
+    path = Path(argv[0]).expanduser()
+    return str(path.resolve()) if path.is_file() else None
+
+
+def open_in_gui(app, path):
+    """Open ``path`` in a started App: a project file as a project, any
+    other file as the video to edit."""
+    editor = getattr(app, "trim_tab", None)
+    if editor is None:
+        # The setup page is showing (no ffmpeg yet); there is no editor.
+        return False
+    from videokidnapper.utils.project_files import PROJECT_EXTENSION
+    if Path(path).suffix.lower() == PROJECT_EXTENSION:
+        return editor.open_project(path)
+    editor._on_file_dropped(path)
+    return True
+
+
 def main():
     """Entry point for both ``python main.py`` and ``videokidnapper`` script.
 
     Any CLI argument (including ``--help`` / ``-h`` / ``--version``)
-    routes through argparse; a bare launch opens the GUI.
+    routes through argparse; a bare launch opens the GUI, and so does a
+    single existing file, which the GUI then opens.
     """
     # Before anything can reach the network: a python.org Python on
     # macOS has no certificate store, see utils.certs.
@@ -184,7 +237,8 @@ def main():
     ensure_ca_bundle()
 
     argv = sys.argv[1:]
-    if argv:
+    initial_path = gui_open_path(argv)
+    if argv and initial_path is None:
         args = _parse_args(argv)
         if getattr(args, "selftest", False):
             sys.exit(_selftest())
@@ -199,7 +253,10 @@ def main():
 
     from videokidnapper.app import App
     try:
-        App().mainloop()
+        app = App()
+        if initial_path:
+            app.after_idle(open_in_gui, app, initial_path)
+        app.mainloop()
     except SystemExit:
         crash_log.finish()
         raise

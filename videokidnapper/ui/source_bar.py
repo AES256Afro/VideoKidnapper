@@ -8,6 +8,7 @@ download flows into the same trim/caption/export pipeline a local file
 uses. Contains the URL entry + platform detection, cookies selection,
 yt-dlp self-update, download progress, and the batch queue.
 """
+import sys
 import threading
 import tkinter as tk
 from pathlib import Path
@@ -22,13 +23,32 @@ from videokidnapper.core.downloader import (
 )
 from videokidnapper.ui import theme as T
 from videokidnapper.ui.batch_queue import BatchPanel
-from videokidnapper.ui.theme import button
+from videokidnapper.ui.theme import button, set_enabled
 from videokidnapper.ui.widgets import PlatformChip
 from videokidnapper.utils import settings
 
+NO_COOKIES_CHOICE = "(no cookies)"
 COOKIE_FILE_CHOICE = "Cookies file…"
-BROWSER_CHOICES = ["(no cookies)", "chrome", "firefox", "edge", "brave", "opera",
-                   COOKIE_FILE_CHOICE]
+# Used when yt-dlp can't be imported to ask which browsers it reads.
+_FALLBACK_BROWSERS = ("brave", "chrome", "chromium", "edge", "firefox", "opera",
+                      "safari", "vivaldi")
+
+
+def browser_choices(platform=None):
+    """The cookie menu: no cookies, each browser yt-dlp can read, a file.
+
+    Safari only exists on macOS.
+    """
+    platform = platform or sys.platform
+    try:
+        # Imported here: yt-dlp is loaded lazily everywhere else too.
+        from yt_dlp.cookies import SUPPORTED_BROWSERS
+        browsers = set(SUPPORTED_BROWSERS)
+    except Exception:  # noqa: BLE001 - a broken yt-dlp must not break the page
+        browsers = set(_FALLBACK_BROWSERS)
+    if platform != "darwin":
+        browsers.discard("safari")
+    return [NO_COOKIES_CHOICE, *sorted(browsers), COOKIE_FILE_CHOICE]
 
 
 def _cookie_file_label(path):
@@ -39,7 +59,8 @@ def _cookie_file_label(path):
 
 
 class DownloadBar(ctk.CTkFrame):
-    """URL → downloaded file, reported via ``on_video_ready(path, platform, title)``."""
+    """URL → downloaded file, reported via
+    ``on_video_ready(path, platform, title, url=link)``."""
 
     def __init__(self, master, on_video_ready, notify=None, **kwargs):
         super().__init__(master, fg_color="transparent", **kwargs)
@@ -116,7 +137,7 @@ class DownloadBar(ctk.CTkFrame):
         ).pack(side="left", padx=(0, 4))
         self.cookies_var = ctk.StringVar(value=self._cookie_label_from_settings())
         ctk.CTkOptionMenu(
-            cookie_row, variable=self.cookies_var, values=BROWSER_CHOICES, width=130,
+            cookie_row, variable=self.cookies_var, values=browser_choices(), width=130,
             fg_color=T.BG_RAISED, button_color=T.BG_HOVER,
             button_hover_color=T.BG_ACTIVE, text_color=T.TEXT,
             dropdown_fg_color=T.BG_RAISED, dropdown_text_color=T.TEXT,
@@ -164,7 +185,7 @@ class DownloadBar(ctk.CTkFrame):
         cookie_file = settings.get("cookies_file") or ""
         if cookie_file:
             return _cookie_file_label(cookie_file)
-        return settings.get("cookies_browser") or "(no cookies)"
+        return settings.get("cookies_browser") or NO_COOKIES_CHOICE
 
     def _on_cookies_change(self, value):
         if value == COOKIE_FILE_CHOICE:
@@ -178,7 +199,7 @@ class DownloadBar(ctk.CTkFrame):
                 self._notify(f"Using cookies file: {Path(path).name}", "info")
             else:
                 self.cookies_var.set(self._cookie_label_from_settings())
-        elif value == "(no cookies)":
+        elif value == NO_COOKIES_CHOICE:
             settings.update({"cookies_browser": "", "cookies_file": ""})
         else:
             settings.update({"cookies_browser": value, "cookies_file": ""})
@@ -253,8 +274,9 @@ class DownloadBar(ctk.CTkFrame):
         platform = detect_platform(url)
         self._downloading = True
         self._download_cancel.clear()
-        self.download_btn.configure(state="disabled", text="  Downloading...")
-        self.cancel_btn.configure(state="normal")
+        self.download_btn.configure(text="  Downloading...")
+        set_enabled(self.download_btn, False)
+        set_enabled(self.cancel_btn, True)
         label = f"Fetching {platform} video..." if platform else "Fetching video..."
         self.status_label.configure(text=label, text_color=T.TEXT_MUTED)
         self.download_progress.set(0)
@@ -286,7 +308,7 @@ class DownloadBar(ctk.CTkFrame):
         if not self._downloading:
             return
         self._download_cancel.set()
-        self.cancel_btn.configure(state="disabled")
+        set_enabled(self.cancel_btn, False)
         self.status_label.configure(text="Cancelling…", text_color=T.TEXT_MUTED)
 
     def _post(self, fn, *args):
@@ -305,8 +327,9 @@ class DownloadBar(ctk.CTkFrame):
 
     def _on_download_complete(self, result):
         self._downloading = False
-        self.download_btn.configure(state="normal", text="Download")
-        self.cancel_btn.configure(state="disabled")
+        self.download_btn.configure(text="Download")
+        set_enabled(self.download_btn, True)
+        set_enabled(self.cancel_btn, False)
 
         if result.get("error"):
             if result["error"] == "cancelled":
@@ -336,13 +359,15 @@ class DownloadBar(ctk.CTkFrame):
 
         self.download_progress.set(1.0)
         self.status_label.configure(text="", text_color=T.TEXT_DIM)
-        self._on_video_ready(path, result.get("platform"), result.get("title"))
+        self._on_video_ready(path, result.get("platform"), result.get("title"),
+                             url=result.get("url"))
 
     # ------------------------------------------------------------------
     def _update_ytdlp(self):
         from videokidnapper.utils import ytdlp_update
 
-        self.update_ytdlp_btn.configure(state="disabled", text="Updating...")
+        self.update_ytdlp_btn.configure(text="Updating...")
+        set_enabled(self.update_ytdlp_btn, False)
         self.status_label.configure(text="Updating yt-dlp...", text_color=T.TEXT_MUTED)
 
         def worker():
@@ -352,7 +377,8 @@ class DownloadBar(ctk.CTkFrame):
         threading.Thread(target=worker, daemon=True).start()
 
     def _on_ytdlp_updated(self, ok, msg):
-        self.update_ytdlp_btn.configure(state="normal", text="Update yt-dlp")
+        self.update_ytdlp_btn.configure(text="Update yt-dlp")
+        set_enabled(self.update_ytdlp_btn, True)
         self.status_label.configure(
             text=msg[:100], text_color=T.TEXT_MUTED if ok else T.DANGER)
         self._notify(msg[:100], "info" if ok else "error")

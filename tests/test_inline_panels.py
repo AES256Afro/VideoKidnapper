@@ -204,7 +204,7 @@ class _Var:
 def _export_editor(root, panel, tmp_path, ranges):
     shown = []
     editor = SimpleNamespace(
-        video_path=str(tmp_path / "source.mp4"), source_title="source",
+        video_path=str(tmp_path / "source.mp4"), source_title="source", source_url=None,
         export_progress=panel, app=SimpleNamespace(),
         quality_var=_Var("Medium"), format_var=_Var("MP4"),
         export_options=SimpleNamespace(
@@ -433,7 +433,7 @@ def _captions_editor(root):
         after=root.after, page=page,
     )
     editor.text_layers = SimpleNamespace(import_srt_layers=editor.imported.extend,
-                                         layers=[])
+                                         layers=[], frame_short_side=0)
     editor.select_layer = lambda kind, index: editor.selected.append((kind, index))
     editor._notify = lambda message, level="info": editor.notes.append((level, message))
     return _bind(editor, "generate_captions", "stop_captions", "captions_in_progress",

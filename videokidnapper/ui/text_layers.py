@@ -7,7 +7,7 @@ from contextlib import contextmanager
 
 import customtkinter as ctk
 
-from videokidnapper.config import TEXT_STYLES, POSITION_MAP, TEXT_COLORS
+from videokidnapper.config import TEXT_STYLES, POSITION_MAP, TEXT_COLORS, caption_size
 from videokidnapper.ui import theme as T
 from videokidnapper.utils import font_index
 from videokidnapper.utils.coerce import coerce_float, coerce_int
@@ -374,7 +374,9 @@ class TextLayer:
         }.get(pos, "Bottom Center")
 
         self.position_var.set(pos_display)
-        self.size_var.set(str(style.get("fontsize", 24)))
+        self.size_var.set(str(caption_size(
+            style.get("fontsize", 24),
+            getattr(self.master, "frame_short_side", 0))))
         self.box_var.set(style.get("box", False))
         self.outline_var.set(int(style.get("borderw", 0) or 0) > 0)
         if int(style.get("borderw", 0) or 0) > 0:
@@ -586,6 +588,8 @@ class TextLayersPanel(ctk.CTkFrame):
         )
         self.layers = []
         self.video_duration = 0
+        # Shorter side of the loaded video, so a style's size fits it.
+        self.frame_short_side = 0
         self._expanded = False
         self._on_change = on_change
         # batch_changes() nesting depth, and whether a change arrived

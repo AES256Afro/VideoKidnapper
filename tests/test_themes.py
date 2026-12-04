@@ -7,9 +7,11 @@ a missing key is a crash at startup and a low-contrast pair is text
 nobody can read — and neither shows up until someone actually picks
 that theme. These tests catch both without a display.
 
-Contrast is WCAG 2 relative luminance. Body text is held to 4.5:1;
-muted text, accents and danger to 3:1 (the large-text / UI-component
-threshold), because those are labels and controls, not paragraphs.
+Contrast is WCAG 2 relative luminance. Text is held to 4.5:1. CTk font
+sizes are pixels, and the largest UI text is 22 to 26 px, so almost
+nothing in the app counts as WCAG large text. Only non-text marks (the
+playhead, danger used as an edge or icon) are held to the 3:1
+UI-component threshold.
 """
 
 import re
@@ -28,9 +30,18 @@ CONTRAST_RULES = [
     ("TEXT",           "BG_BASE",    4.5),
     ("TEXT",           "BG_SURFACE", 4.5),
     ("TEXT",           "BG_RAISED",  4.5),
-    ("TEXT_MUTED",     "BG_SURFACE", 3.0),
-    ("TEXT_ON_ACCENT", "ACCENT",     3.0),
-    ("ACCENT",         "BG_SURFACE", 3.0),
+    ("TEXT_MUTED",     "BG_SURFACE", 4.5),
+    # Section labels, hints and the cookie and chip labels.
+    ("TEXT_DIM",       "BG_SURFACE", 4.5),
+    # Button labels on primary, success and danger fills, and the
+    # selected segment of a segmented control.
+    ("TEXT_ON_ACCENT", "ACCENT",     4.5),
+    ("TEXT_ON_ACCENT", "SUCCESS",    4.5),
+    ("TEXT_ON_ACCENT", "DANGER",     4.5),
+    # The accent as link text, and the Debug log's INFO tag on BG_BASE.
+    ("ACCENT",         "BG_SURFACE", 4.5),
+    ("ACCENT",         "BG_BASE",    4.5),
+    ("WARN",           "WARN_SOFT",  4.5),
     ("DANGER",         "BG_SURFACE", 3.0),
     # Studio tokens: labels on selected rows, panel headers and the
     # timeline's caption and overlay clips.

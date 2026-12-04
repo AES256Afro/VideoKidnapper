@@ -17,7 +17,7 @@ import customtkinter as ctk
 from videokidnapper.ui import theme as T
 from videokidnapper.ui.source_bar import DownloadBar
 from videokidnapper.ui.studio import controls as C
-from videokidnapper.ui.theme import button
+from videokidnapper.ui.theme import button, set_enabled
 from videokidnapper.utils import settings
 
 
@@ -91,8 +91,8 @@ class RecordPanel(ctk.CTkFrame):
         self.running = True
         self._total = max(1, int(total))
         self.seconds_entry.configure(state="disabled")
-        self.start_btn.configure(text="Stop recording", state="normal", border_width=0,
-                                 **T.BUTTON_VARIANTS["danger"])
+        self.start_btn.configure(text="Stop recording")
+        set_enabled(self.start_btn, True, variant="danger")
         self.bar.set(0)
         self.bar.pack(fill="x", pady=(8, 0), before=self.status)
         self._say(f"Recording… 0 of {self._total} s", T.DANGER)
@@ -106,19 +106,21 @@ class RecordPanel(ctk.CTkFrame):
 
     def set_stopping(self):
         if self.running:
-            self.start_btn.configure(text="Stopping…", state="disabled")
+            self.start_btn.configure(text="Stopping…")
+            set_enabled(self.start_btn, False)
 
     def set_encoding(self):
         if self.running:
-            self.start_btn.configure(text="Saving…", state="disabled")
+            self.start_btn.configure(text="Saving…")
+            set_enabled(self.start_btn, False)
             self.bar.set(1.0)
             self._say("Saving the recording as an MP4…", T.TEXT_MUTED)
 
     def set_result(self, message, level="info"):
         self.running = False
         self.seconds_entry.configure(state="normal")
-        self.start_btn.configure(text="Start recording", state="normal",
-                                 **T.BUTTON_VARIANTS["secondary"])
+        self.start_btn.configure(text="Start recording")
+        set_enabled(self.start_btn, True, variant="secondary")
         self.bar.pack_forget()
         self._say(message, {"success": T.SUCCESS, "warn": T.WARN,
                             "error": T.DANGER}.get(level, T.TEXT_MUTED))

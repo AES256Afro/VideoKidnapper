@@ -17,8 +17,6 @@ earlier run can never overwrite what a newer run is showing.
 """
 
 import os
-import subprocess
-import sys
 import threading
 
 import customtkinter as ctk
@@ -26,7 +24,8 @@ import customtkinter as ctk
 from videokidnapper.ui import theme as T
 from videokidnapper.ui.share_panel import SharePanel
 from videokidnapper.ui.studio.icons import icon_button
-from videokidnapper.ui.theme import button
+from videokidnapper.ui.theme import button, set_enabled
+from videokidnapper.utils.file_open import open_path, reveal_path
 from videokidnapper.utils.progress_stats import EtaEstimator
 
 IDLE = "idle"
@@ -182,11 +181,11 @@ class ExportProgress(ctk.CTkFrame):
 
     def open_file(self):
         if self.output_path and os.path.exists(self.output_path):
-            _open_path(self.output_path)
+            open_path(self.output_path)
 
     def show_in_folder(self):
         if self.output_path:
-            _reveal_path(self.output_path)
+            reveal_path(self.output_path)
 
     # -- reports from the job (main thread) -----------------------------
     def _show_progress(self, value, status_text=None):
@@ -248,15 +247,13 @@ class ExportProgress(ctk.CTkFrame):
 
     def _style_button(self):
         if self.state == RUNNING:
-            self.button.configure(text="Stop export", state="normal",
-                                  **T.BUTTON_VARIANTS["danger"])
+            text, enabled, variant = "Stop export", True, "danger"
         elif self.state == STOPPING:
-            self.button.configure(text="Stopping…", state="disabled",
-                                  **T.BUTTON_VARIANTS["danger"])
+            text, enabled, variant = "Stopping…", False, "danger"
         else:
-            text, enabled = self._ready
-            self.button.configure(text=text, state="normal" if enabled else "disabled",
-                                  **T.BUTTON_VARIANTS["primary"])
+            (text, enabled), variant = self._ready, "primary"
+        self.button.configure(text=text)
+        set_enabled(self.button, enabled, variant=variant)
 
     def _button_clicked(self):
         if self.state == RUNNING:
@@ -269,20 +266,3 @@ class ExportProgress(ctk.CTkFrame):
             self.share_panel.destroy()
             self.share_panel = None
 
-
-def _open_path(path):
-    if os.name == "nt":
-        os.startfile(path)  # noqa: S606 - the file this export just wrote
-    elif sys.platform == "darwin":
-        subprocess.Popen(["open", path])
-    else:
-        subprocess.Popen(["xdg-open", path])
-
-
-def _reveal_path(path):
-    if os.name == "nt":
-        subprocess.Popen(["explorer", "/select,", os.path.normpath(path)])
-    elif sys.platform == "darwin":
-        subprocess.Popen(["open", "-R", path])
-    else:
-        subprocess.Popen(["xdg-open", os.path.dirname(path) or "."])

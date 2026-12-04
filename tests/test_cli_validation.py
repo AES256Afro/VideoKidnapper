@@ -13,6 +13,9 @@ def _run(argv, monkeypatch, tmp_path, calls=None):
     import videokidnapper.core.ffmpeg_backend as backend
 
     monkeypatch.setattr(backend, "get_video_info", lambda p: {"duration": 4.0})
+    # The fake encoder writes no file; the output check has its own tests.
+    monkeypatch.setattr("videokidnapper.core.export_checks.export_output_ok",
+                        lambda *a, **k: True)
 
     def fake(kind):
         def encode(src, start, end, quality, out, **kw):

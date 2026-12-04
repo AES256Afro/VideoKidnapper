@@ -341,6 +341,11 @@ class App(ctk.CTk):
     def _on_workspace_switched(self, key):
         self.switcher.select(key)
         self.after_idle(self._drop_hidden_focus)
+        editor = getattr(self, "trim_tab", None)
+        if key != "edit" and editor is not None and editor.video_path:
+            # The transport and Space only work in Edit, so playback left
+            # running there kept its sound going with no way to stop it.
+            editor._stop_playback()
         if key == "import":
             self.import_workspace.refresh()
         elif key == "export":
@@ -350,10 +355,8 @@ class App(ctk.CTk):
         editor = self.trim_tab
         fmt = "MP3" if editor.options.audio_only_var.get() else editor.format_var.get()
         self.quick_export_btn.configure(
-            text=f"Quick export  ·  {fmt} {editor.quality_var.get()}",
-            state="normal" if editor.video_path else "disabled",
-            width=0,
-        )
+            text=f"Quick export  ·  {fmt} {editor.quality_var.get()}", width=0)
+        T.set_enabled(self.quick_export_btn, bool(editor.video_path))
 
     # -- lazy page construction ---------------------------------------
     def _on_tab_changed(self, name=None):

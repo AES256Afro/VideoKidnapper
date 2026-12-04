@@ -58,8 +58,10 @@ GIF_STATS_CHOICES = [
 GIF_STATS_LABEL_TO_KEY = dict(GIF_STATS_CHOICES)
 GIF_STATS_KEY_TO_LABEL = {k: label for label, k in GIF_STATS_CHOICES}
 
-# Loop: label ↔ the value the GIF muxer's -loop flag takes
-# (0 = forever, -1 = play once, N>0 = N extra loops).
+# Loop: label ↔ how many times the GIF plays (0 = forever, -1 = once).
+# Settings keep this number; gif_loop_flag turns it into the muxer's
+# -loop value. The keys are the -loop values these labels used to write,
+# so a saved choice keeps its label and now plays as many times as it says.
 GIF_LOOP_CHOICES = [
     ("Forever", 0),
     ("Once",    -1),
@@ -69,6 +71,18 @@ GIF_LOOP_CHOICES = [
 ]
 GIF_LOOP_LABEL_TO_KEY = dict(GIF_LOOP_CHOICES)
 GIF_LOOP_KEY_TO_LABEL = {k: label for label, k in GIF_LOOP_CHOICES}
+
+
+def gif_loop_flag(plays):
+    """The GIF muxer's ``-loop`` value for a play count.
+
+    ``-loop N`` with N > 0 means N plays after the first, so "3×" wrote
+    ``-loop 3`` and played four times.
+    """
+    plays = coerce_int(plays, 0)
+    if plays == 1:
+        return -1
+    return plays - 1 if plays > 1 else plays
 
 # How aspect presets reshape the frame. "crop" center-crops (historical
 # behavior); "blur" fits the frame over a blurred copy of itself.
@@ -347,6 +361,10 @@ class EditorOptions:
             "gif_stats_mode":
                 GIF_STATS_LABEL_TO_KEY.get(self.gif_stats_var.get(), "full"),
             "gif_loop":
+                gif_loop_flag(GIF_LOOP_LABEL_TO_KEY.get(self.gif_loop_var.get(), 0)),
+            # The play count, which project files read back. Projects
+            # from before it only have gif_loop, which then held this.
+            "gif_plays":
                 GIF_LOOP_LABEL_TO_KEY.get(self.gif_loop_var.get(), 0),
             # Aspect fill mode — picks crop vs blur-fill in
             # _assemble_video_filters when an aspect preset is active.
@@ -355,12 +373,15 @@ class EditorOptions:
         }
 
     def apply_options(self, data):
-        """Restore project-specific values; notifies and saves once."""
+        """Restore project-specific values; notifies and saves once.
+
+        Never the export folder, although projects carry one: it is the
+        user's own setting, and a shared project would otherwise send
+        every later export to a folder its author picked.
+        """
         data = data or {}
         self._suspend = True
         try:
-            if data.get("output_folder"):
-                self.output_folder_var.set(str(data["output_folder"]))
             self.speed_var.set(_speed_label(data.get("speed", 1.0)))
             self.rotate_var.set(_rotate_label(data.get("rotate", 0)))
             self.mute_var.set(bool(data.get("mute", False)))
@@ -385,7 +406,8 @@ class EditorOptions:
                 data.get("gif_stats_mode", "full"), GIF_STATS_CHOICES[0][0],
             ))
             self.gif_loop_var.set(_choice(
-                GIF_LOOP_KEY_TO_LABEL, data.get("gif_loop", 0), GIF_LOOP_CHOICES[0][0],
+                GIF_LOOP_KEY_TO_LABEL, data.get("gif_plays", data.get("gif_loop", 0)),
+                GIF_LOOP_CHOICES[0][0],
             ))
             self.aspect_fill_var.set(_choice(
                 ASPECT_FILL_KEY_TO_LABEL,

@@ -140,6 +140,23 @@ def pick_video_encoder(preference="auto"):
     return "libx264"
 
 
+def _encoder_preference(preset_name, options):
+    """Encoder preference for an export: ``"auto"`` means speed, mostly.
+
+    Ultra is the "keep it as close to the source as possible" preset, and
+    there the hardware encoders fall short: on grainy footage macOS's
+    VideoToolbox measured SSIM 0.907 against libx264's 0.969 at the same
+    preset. So Auto picks libx264 for Ultra. An encoder the user chose
+    by name is always honoured.
+
+    Here rather than in encode.py so the clip join can share it.
+    """
+    preference = (options or {}).get("hw_encoder", "auto")
+    if preset_name == "Ultra" and preference == "auto":
+        return "off"
+    return preference
+
+
 def _encoder_quality_args(encoder, crf):
     """Map a CRF target to the right quality flag for the chosen encoder."""
     if encoder == "libx264":

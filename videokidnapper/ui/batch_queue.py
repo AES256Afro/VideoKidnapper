@@ -9,7 +9,7 @@ import customtkinter as ctk
 
 from videokidnapper.core.downloader import detect_platform, download_video
 from videokidnapper.ui import theme as T
-from videokidnapper.ui.theme import button
+from videokidnapper.ui.theme import button, set_enabled
 
 
 class BatchPanel(ctk.CTkFrame):
@@ -127,8 +127,8 @@ class BatchPanel(ctk.CTkFrame):
 
         self._running = True
         self._cancel.clear()
-        self.start_btn.configure(state="disabled")
-        self.cancel_btn.configure(state="normal")
+        set_enabled(self.start_btn, False)
+        set_enabled(self.cancel_btn, True)
 
         threading.Thread(target=self._worker, daemon=True).start()
 
@@ -163,9 +163,8 @@ class BatchPanel(ctk.CTkFrame):
 
         open_btn = button(
             frame, "Use", variant="secondary",
-            width=60, height=26,
+            width=60, height=26, state="disabled",
         )
-        open_btn.configure(state="disabled")
         open_btn.pack(side="right", padx=6, pady=4)
 
         return {
@@ -211,10 +210,9 @@ class BatchPanel(ctk.CTkFrame):
         row["dot"].configure(text_color=T.SUCCESS)
         if self._on_video_selected:
             row["open_btn"].configure(
-                state="normal",
-                command=lambda p=row["path"]: self._on_video_selected(p),
-            )
+                command=lambda p=row["path"]: self._on_video_selected(p))
+            set_enabled(row["open_btn"], True)
 
     def _finish(self):
-        self.start_btn.configure(state="normal")
-        self.cancel_btn.configure(state="disabled")
+        set_enabled(self.start_btn, True)
+        set_enabled(self.cancel_btn, False)

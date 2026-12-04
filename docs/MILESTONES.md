@@ -480,6 +480,81 @@ known.
 - Mobile companion or web demo — only if the architecture decision (M17)
   makes it cheap.
 
+### Audit of 2026-12-03 (M21 to M26)
+
+A staged audit (design, QoL, function, usability, code, bugs, security)
+found about 170 items. The fixes below landed on `audit/2026-12-03-fixes`;
+the rest are sequenced here. Finding IDs refer to the audit record, which
+is kept outside the repo.
+
+### M21: v1.9.3, audit fixes (P1 / M, built)
+
+- Export at the preview's size and frame rate (short-side presets, MP4 at
+  the source rate up to the preset cap).
+- Range de-duplication, batch without the hand crop, captions sized to the
+  frame, transport row visible, exact frame steps, joined-export naming,
+  transition joins in sync, slow-motion GIFs, still-GIF and unreadable
+  stickers, screen-recording rate, open/reveal helpers on every platform,
+  GIF loop labels, project title and link, theme contrast, disabled buttons.
+- **Exit:** full suite green with Tk; CHANGELOG [Unreleased] lists every
+  user-visible fix.
+
+### M22: v1.9.4, export accuracy part two (P1 / M)
+
+- Size estimate and Discord warning account for Speed (B9/F5); Discord
+  presets use the current limits (F18).
+- Stickers can be scaled above their pixel size, relative to the frame
+  (F8/U13).
+- Join step reports progress instead of sitting at 99% (Q4); the result
+  card lists every file of a multi-part export (Q26).
+- Decide whether the frame-shape scale may upscale a small crop (F12).
+- Preview: variable-frame-rate clips play at the right speed (B5); Speed,
+  Mute and caption Fade show in the preview (F24, F25).
+- **Exit:** an export of each preset at 4:3, 16:9 and 9:16, with speed 0.5
+  and 2, matches the estimate within 15% and the preview's framing.
+
+### M23: v1.10.0, editor comfort (P2 / M)
+
+- Undo covers the Clip and Color tabs (Q5); Mute, Speed and Rotate reset per
+  video instead of carrying over (Q6/U6).
+- Drag and drop takes images, subtitles and projects anywhere in the window
+  (Q8, U20); clicking a caption or sticker in the preview selects it (U11).
+- Remaining disabled-button call sites use `theme.set_enabled` (batch queue,
+  setup page, inspector, import workspace, multi-range).
+- Error text is shown in full and points at something the user can do
+  (U8, U9, Q17); macOS screen-recording permission guidance (U17).
+- macOS polish: right-click on batch rows (U15), Cmd in in-app text (U18),
+  native fonts and icons (D5, D12), crop dimming draws correctly (D4).
+- **Exit:** a scripted walkthrough of Import, Edit and Export at 1024x640 on
+  macOS and Windows shows no clipped control (D3, D7, D16).
+
+### M24: distribution and supply chain (P2, budget-gated)
+
+- Update integrity beyond the checksum (ties into M8 signing).
+- Pin third-party CI actions to commit SHAs.
+- Bundled builds: a working yt-dlp update path (F10/U10), Whisper captions
+  shipped or the claim removed from README and site (F6), plugins loadable
+  or documented as source-only (F27).
+- AMD encoder quality presets (F11).
+- **Exit:** the README and site claim nothing the shipped builds lack.
+
+### M25: code health from the audit (continuous)
+
+- `core` stops importing from `ui` (C5); remove dead modules and the tests
+  that cover them (C6).
+- Log swallowed decoder and listener errors (C7, C11); detect a cancelled
+  download by type, not message text (C12).
+- Image overlays get a plain data model instead of hidden widgets (C13);
+  refreshable caches (C14); the pip install timeout fires (C15).
+- **Exit:** ruff BLE001 clean in `core/`.
+
+### M26: iOS/macOS app (owner decision)
+
+- The SwiftUI app in `VideoKidnapperApp New/` is uncommitted work. The audit
+  found captions that never render, captions shown late, export failing for
+  sources with no audio track, and black output for some rotated sources,
+  plus dark-mode, entitlement and temp-file issues. Fix before it ships.
+
 ---
 
 ## 5. Sequencing logic, in one paragraph

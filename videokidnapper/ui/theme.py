@@ -66,7 +66,9 @@ _LIGHT = {
 }
 
 # Graphite: the dark option. Neutral greys rather than navy-black, same
-# blue accent and track hues as Studio.
+# track hues as Studio. The accent is a lighter blue than Studio's with
+# dark text on it: white on a blue dark enough for white text is too dark
+# to read as link text on these greys.
 _DARK = {
     "BG_BASE":      "#1E1F22",
     "BG_SURFACE":   "#2A2B2F",
@@ -75,18 +77,18 @@ _DARK = {
     "BG_ACTIVE":    "#45464C",
     "BORDER":       "#3A3B40",
     "BORDER_STRONG":"#4A4B52",
-    "ACCENT":       "#3D74E0",
-    "ACCENT_HOVER": "#3363C4",
-    "ACCENT_ACTIVE":"#2A53A6",
-    "ACCENT_GLOW":  "#6E9BF0",
+    "ACCENT":       "#6E9BF0",
+    "ACCENT_HOVER": "#5B8AE8",
+    "ACCENT_ACTIVE":"#4D7BD9",
+    "ACCENT_GLOW":  "#9DBDF7",
     "SUCCESS":      "#3FB97A",
     "WARN":         "#E0A33C",
     "DANGER":       "#F05A4F",
-    "DANGER_HOVER": "#D84438",
+    "DANGER_HOVER": "#E0554A",
     "TEXT":         "#ECECEE",
     "TEXT_MUTED":   "#B4B5BA",
     "TEXT_DIM":     "#9A9CA2",
-    "TEXT_ON_ACCENT": "#FFFFFF",
+    "TEXT_ON_ACCENT": "#10131A",
     "ACCENT_SOFT":  "#24324D",
     "ACCENT_SOFT_TEXT": "#BCD0FA",
     "PANEL_HEADER": "#26272B",
@@ -119,17 +121,17 @@ _CREAM = {
     "BG_ACTIVE":    "#D0BF9E",
     "BORDER":       "#C9B994",
     "BORDER_STRONG":"#A8956C",
-    "ACCENT":       "#C9641E",
-    "ACCENT_HOVER": "#B1551A",
-    "ACCENT_ACTIVE":"#964614",
+    "ACCENT":       "#A64F19",
+    "ACCENT_HOVER": "#8F4415",
+    "ACCENT_ACTIVE":"#7A3911",
     "ACCENT_GLOW":  "#E8894A",
     "SUCCESS":      "#4F7A2E",
-    "WARN":         "#9A6B0A",
+    "WARN":         "#865C07",
     "DANGER":       "#B0392A",
     "DANGER_HOVER": "#922E22",
     "TEXT":         "#3B2F23",
     "TEXT_MUTED":   "#6A5A46",
-    "TEXT_DIM":     "#8E7C5E",
+    "TEXT_DIM":     "#76654A",
     "TEXT_ON_ACCENT": "#FFF8EC",
     "ACCENT_SOFT":  "#F2DCC6",
     "ACCENT_SOFT_TEXT": "#7A3A0F",
@@ -174,7 +176,7 @@ _FALLOUT = {
     "DANGER_HOVER": "#D9463A",
     "TEXT":         "#9CFFB5",
     "TEXT_MUTED":   "#5FCB7E",
-    "TEXT_DIM":     "#3F9459",
+    "TEXT_DIM":     "#439A5D",
     "TEXT_ON_ACCENT": "#04120A",
     "ACCENT_SOFT":  "#173D24",
     "ACCENT_SOFT_TEXT": "#B5FFC8",
@@ -401,13 +403,43 @@ def _button_variants():
 BUTTON_VARIANTS = _button_variants()
 
 
+# Colours set_enabled swaps; everything else about a button stays put.
+_STATE_KEYS = ("fg_color", "hover_color", "border_color")
+
+
 def button(parent, text, variant="primary", **kwargs):
     style = dict(_button_variants().get(variant, _button_variants()["primary"]))
     style.setdefault("corner_radius", RADIUS_SM)
     style.setdefault("height", BUTTON_HEIGHT)
     style.setdefault("font", font(SIZE_MD, "bold"))
+    style.setdefault("text_color_disabled", TEXT_DIM)
     style.update(kwargs)
-    return ctk.CTkButton(parent, text=text, **style)
+    enabled = style.pop("state", "normal") != "disabled"
+    btn = ctk.CTkButton(parent, text=text, **style)
+    btn._enabled_look = {k: style[k] for k in _STATE_KEYS if k in style}
+    if not enabled:
+        set_enabled(btn, False)
+    return btn
+
+
+def set_enabled(btn, enabled, variant=None):
+    """Enable or disable a button made by :func:`button`.
+
+    ctk only greys the text of a disabled button, so a primary or danger
+    button kept its full fill and still looked clickable. A disabled
+    filled button gets a flat raised fill instead; a transparent one
+    keeps its fill and relies on the dimmed text. ``variant`` switches
+    the button to another variant's colours as well (Export to Stop).
+    """
+    if variant is not None:
+        style = _button_variants().get(variant, _button_variants()["primary"])
+        btn._enabled_look = {k: style[k] for k in _STATE_KEYS if k in style}
+        btn.configure(text_color=style["text_color"],
+                      border_width=style.get("border_width", 0))
+    look = dict(getattr(btn, "_enabled_look", {}))
+    if not enabled and look.get("fg_color", "transparent") != "transparent":
+        look.update(fg_color=BG_RAISED, hover_color=BG_RAISED, border_color=BORDER)
+    btn.configure(state="normal" if enabled else "disabled", **look)
 
 
 def configure_global():

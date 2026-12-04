@@ -9,13 +9,16 @@ import re
 
 
 def seconds_to_hms(seconds: float) -> str:
-    """Format ``seconds`` as ``HH:MM:SS.mmm``."""
-    if seconds < 0:
-        seconds = 0
-    h = int(seconds // 3600)
-    m = int((seconds % 3600) // 60)
-    s = int(seconds % 60)
-    ms = int((seconds % 1) * 1000)
+    """Format ``seconds`` as ``HH:MM:SS.mmm``.
+
+    Rounds to the nearest millisecond before splitting: truncating showed
+    2.3 as 02.299, and a time box that was only clicked through then
+    stored that and recorded an undo step.
+    """
+    total_ms = int(round(max(0.0, float(seconds)) * 1000))
+    rem, ms = divmod(total_ms, 1000)
+    h, rem = divmod(rem, 3600)
+    m, s = divmod(rem, 60)
     return f"{h:02d}:{m:02d}:{s:02d}.{ms:03d}"
 
 

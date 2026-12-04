@@ -23,8 +23,8 @@ timeline draws them all as clips.
 """
 
 import os
-import subprocess
 import shutil
+import tempfile
 import threading
 import time
 import tkinter as tk
@@ -34,10 +34,15 @@ from tkinter import filedialog
 
 import customtkinter as ctk
 
-from videokidnapper.config import PRESETS, SUPPORTED_VIDEO_EXTENSIONS, EXPORT_FORMATS
+from videokidnapper.config import (
+    EXPORT_FORMATS, PRESETS, SUPPORTED_VIDEO_EXTENSIONS,
+)
 from videokidnapper.core.ffmpeg_backend import (
     concat_clips_with_transition, frames_to_video,
     get_video_info, take_failure_advice, trim_to_gif, trim_to_video,
+)
+from videokidnapper.core.export_checks import (  # noqa: F401  (re-exported)
+    MIN_SELECTION_S, clamp_range, export_output_ok,
 )
 from videokidnapper.core.preview import clear_cache
 from videokidnapper.core.screen_capture import record_screen
@@ -52,9 +57,11 @@ from videokidnapper.ui.studio.timeline import (
     MAX_ZOOM, TimelineView, transport_play_x, transport_timecode,
 )
 from videokidnapper.ui.text_layers import TextLayersPanel
-from videokidnapper.ui.theme import button
+from videokidnapper.ui.theme import button, set_enabled
 from videokidnapper.ui.video_player import VideoPlayer
 from videokidnapper.utils import project_files, settings
+from videokidnapper.utils.coerce import coerce_float
+from videokidnapper.utils.file_open import open_path
 from videokidnapper.utils.threads import wait_for_thread
 from videokidnapper.utils.file_naming import generate_export_path
 from videokidnapper.utils.size_estimator import estimate_bytes, human_bytes
@@ -70,9 +77,6 @@ _PREVIEW_REFRESH_MS = 40
 _PLAY_POLL_MS = 80
 # How the save question before closing names what is about to happen.
 _ENDING = {"close": "closing", "restart": "restarting", "update": "updating"}
-# Shortest selection or saved range: the gap the timeline keeps between
-# the in and out edges, and RangeStore's minimum.
-MIN_SELECTION_S = 0.05
 
 
 def short_duration(seconds):
@@ -102,39 +106,6 @@ def selection_summary(start, end, duration):
         return f"  Keeping the whole video  ·  {clip_time(duration)}  "
     return (f"  Keeping {clip_time(start)} – {clip_time(end)}"
             f"  ·  {max(0.0, end - start):.1f} s  ")
-
-
-def clamp_range(start, end, duration):
-    """``(start, end)`` limited to ``[0, duration]``, or None if too little
-    of it is left to export.
-
-    A project relinked to a shorter video kept its old selection and saved
-    ranges, some of them wholly past the new end.
-    """
-    start = max(0.0, min(float(start), duration))
-    end = max(start, min(float(end), duration))
-    if end - start < MIN_SELECTION_S:
-        return None
-    return start, end
-
-
-def export_output_ok(path, audio_only=False):
-    """True when an export produced something playable.
-
-    ffmpeg exits cleanly when a range holds no frames (an empty selection,
-    a saved range past the end of the video) and leaves a stub behind: a
-    few hundred bytes with no streams, or a millisecond of sound and no
-    picture. That used to be reported as a successful export.
-    """
-    try:
-        if Path(path).stat().st_size <= 0:
-            return False
-        info = get_video_info(path)
-    except Exception:
-        return False
-    if audio_only:
-        return bool(info.get("has_audio")) and info.get("duration", 0) > 0
-    return bool(info.get("has_video", True))
 
 
 class RangeStore:
@@ -201,6 +172,7 @@ class TrimTab(ctk.CTkFrame):
         # Kept separately because the downloaded file's stem is
         # truncated to 80 chars by the output template.
         self.source_title = None
+        self.source_url = None
         self.video_info = None
         self._toast = None
 
@@ -448,9 +420,13 @@ class TrimTab(ctk.CTkFrame):
         self.player.set_text_position_callback(self._on_text_dragged)
         self.player.set_image_position_callback(self._on_image_dragged)
 
-        C.divider(pv).pack(fill="x")
         transport = ctk.CTkFrame(pv, fg_color=T.BG_SURFACE, corner_radius=0, height=58)
-        transport.pack(fill="x")
+        # Packed ahead of the player, at the bottom: pack serves widgets in
+        # order, and the player's canvas asks for about 265 px, so on a
+        # 1366x768 laptop the transport row (Play, Start here, End here)
+        # was given 0 px. Now the preview is what shrinks.
+        transport.pack(fill="x", side="bottom", before=self.player)
+        C.divider(pv).pack(fill="x", side="bottom", before=self.player)
         transport.pack_propagate(False)
         self.timecode_label = ctk.CTkLabel(
             transport, text="", font=T.font(T.SIZE_LG, "bold", mono=True),
@@ -933,8 +909,7 @@ class TrimTab(ctk.CTkFrame):
         duration = (self.video_info or {}).get("duration", 0.0) if self.video_path else 0.0
         whole = duration > 0 and start <= 0.001 and end >= duration - 0.001
         self.keep_label.configure(text=selection_summary(start, end, duration))
-        self.whole_video_btn.configure(
-            state="disabled" if whole or not duration else "normal")
+        set_enabled(self.whole_video_btn, not (whole or not duration))
 
     def reset_selection(self):
         """Select the whole video again (the timeline's Whole video button)."""
@@ -1134,13 +1109,14 @@ class TrimTab(ctk.CTkFrame):
         threading.Thread(target=worker, daemon=True).start()
         self.after(250, poll)
 
-    def _on_downloaded_video(self, path, platform=None, title=None):
+    def _on_downloaded_video(self, path, platform=None, title=None, url=None):
         """A download (single or batch) lands in the editor."""
         def loaded():
             # After the load, which seeds the title from the filename —
             # the reported title is better, being untruncated.
             if title:
                 self.source_title = title
+            self.source_url = url
             if platform:
                 self._notify(f"Kidnapped from {platform} — trim away", "success")
 
@@ -1236,6 +1212,7 @@ class TrimTab(ctk.CTkFrame):
             self.video_path = path
             self.video_info = new_video_info
             self.source_title = Path(path).stem
+            self.source_url = None
             # A crop rectangle from a previous video's source pixels doesn't
             # transfer — clear it so the export doesn't choke on out-of-bounds
             # coordinates.
@@ -1257,6 +1234,9 @@ class TrimTab(ctk.CTkFrame):
             self._update_keep_label(0.0, dur)
             self.text_layers.clear_layers()
             self.text_layers.set_duration(dur)
+            self.text_layers.frame_short_side = min(
+                int(self.video_info.get("width") or 0),
+                int(self.video_info.get("height") or 0))
             self.image_layers.clear_layers()
             self.image_layers.set_duration(dur)
             self.range_queue.clear()
@@ -1357,14 +1337,8 @@ class TrimTab(ctk.CTkFrame):
 
     # ------------------------------------------------------------------
     def _play_in_system(self):
-        if not self.video_path:
-            return
-        if os.name == "nt":
-            os.startfile(self.video_path)  # noqa: S606
-        elif os.uname().sysname == "Darwin":
-            subprocess.Popen(["open", self.video_path])
-        else:
-            subprocess.Popen(["xdg-open", self.video_path])
+        if self.video_path:
+            open_path(self.video_path)
 
     def _set_crop_ui(self, on):
         self._crop_on = bool(on)
@@ -1466,7 +1440,7 @@ class TrimTab(ctk.CTkFrame):
         video = self.video_path
         start, end = self.timeline.get_values()
         self._notify(f"Transcribing with Whisper ({model_size})…", "info")
-        self.captions_btn.configure(state="disabled")
+        set_enabled(self.captions_btn, False)
         cancel = threading.Event()
         self._captions_cancel = cancel
         page = self.inspector.pages.get("text")
@@ -1504,7 +1478,7 @@ class TrimTab(ctk.CTkFrame):
             box.set_progress(fraction)
 
     def _on_captions_done(self, entries, video=None):
-        self.captions_btn.configure(state="normal")
+        set_enabled(self.captions_btn, True)
         box = self._speech_box()
         if video is not None and video != self.video_path:
             # Another video was opened mid-run; these lines belong to the
@@ -1529,14 +1503,14 @@ class TrimTab(ctk.CTkFrame):
                 box.set_result("All of it starts after the end of this video.", "warn")
 
     def _on_captions_stopped(self):
-        self.captions_btn.configure(state="normal")
+        set_enabled(self.captions_btn, True)
         self._notify("Captions from speech stopped", "info")
         box = self._speech_box()
         if box is not None:
             box.set_result("Stopped. No captions were added.")
 
     def _on_captions_failed(self, error):
-        self.captions_btn.configure(state="normal")
+        set_enabled(self.captions_btn, True)
         self._notify(f"Auto-captions failed: {error}", "error")
         box = self._speech_box()
         if box is not None:
@@ -1576,7 +1550,8 @@ class TrimTab(ctk.CTkFrame):
                          "this video; nothing was added", "warn")
             return 0
         first = len(self.text_layers.layers)
-        self.text_layers.import_srt_layers(srt_to_text_layers(inside))
+        self.text_layers.import_srt_layers(srt_to_text_layers(
+            inside, frame_height=self.text_layers.frame_short_side or None))
         self.select_layer("text", first)
         message = f"Imported {len(inside)} {what}"
         if late:
@@ -1788,7 +1763,11 @@ class TrimTab(ctk.CTkFrame):
             fps = float(self.video_info.get("fps") or 0)
         except (TypeError, ValueError):
             fps = 0.0
-        self._seek(self.playhead + frames / (fps if fps > 1 else 30.0))
+        fps = fps if fps > 1 else 30.0
+        # Step by frame number: adding 1/fps to the playhead piled up
+        # float error at 29.97 fps, and presses skipped or repeated frames.
+        frame = round(self.playhead * fps) + frames
+        self._seek(max(0, frame) / fps)
 
     def keyboard_delete(self):
         """Delete / Backspace: remove the caption or image picked on the timeline."""
@@ -1983,8 +1962,9 @@ class TrimTab(ctk.CTkFrame):
     # Project files, autosave, and recovery
     # ------------------------------------------------------------------
     def _project_export_state(self):
+        # The export folder is a local path: it stays out of a project
+        # file someone may share, and loading a project never sets it.
         options = dict(self.export_options.get_options())
-        options["output_folder"] = self.export_options.get_output_folder()
         return {
             "platform": self.platform_var.get(),
             "quality": self.quality_var.get(),
@@ -1998,6 +1978,8 @@ class TrimTab(ctk.CTkFrame):
             self._snapshot(),
             self._project_export_state(),
             project_path=project_path,
+            source_title=self.source_title,
+            source_url=self.source_url,
         )
 
     def _mark_project_dirty(self):
@@ -2132,6 +2114,12 @@ class TrimTab(ctk.CTkFrame):
         # project is fully applied it must not keep the previous project's
         # path: a save would write this project's content into that file.
         self.current_project_path = None
+        # The download's title names the exports; without it a reopened
+        # project fell back to the file name ("Cat_Video [dQw4w9WgXcQ]").
+        title = (document.get("source") or {}).get("title")
+        if title:
+            self.source_title = title
+        self.source_url = (document.get("source") or {}).get("url")
         damaged = None
         try:
             self._apply_snapshot(document.get("editor") or {})
@@ -2341,10 +2329,24 @@ class TrimTab(ctk.CTkFrame):
     # Export
     # ------------------------------------------------------------------
     def _gather_ranges(self):
-        """Saved ranges + current selection = ranges to export."""
-        ranges = list(self.range_queue.get_ranges())
-        start, end = self.timeline.get_values()
-        ranges.append((start, end))
+        """Saved ranges + current selection = ranges to export.
+
+        Q saves the selection and leaves it selected, so the selection is
+        added only when it is not already a saved range: Q then Export
+        used to write the last part twice (or play it twice when joined).
+        """
+        fps = coerce_float((self.video_info or {}).get("fps"), 30.0) or 30.0
+        tolerance = 0.5 / fps
+
+        def same(a, b):
+            return abs(a[0] - b[0]) <= tolerance and abs(a[1] - b[1]) <= tolerance
+
+        ranges = []
+        candidates = list(self.range_queue.get_ranges())
+        candidates.append(tuple(self.timeline.get_values()))
+        for rng in candidates:
+            if not any(same(rng, kept) for kept in ranges):
+                ranges.append(rng)
         return ranges
 
     def _show_export_progress(self):
@@ -2425,12 +2427,42 @@ class TrimTab(ctk.CTkFrame):
                 self._post(failed, f"Error: {exc}", f"Export error: {exc}")
 
         def export_clips():
+            # Parts of a joined export go to a scratch folder, so the
+            # joined file gets the plain name: written next to it, the
+            # parts took "Title.mp4", "Title_1.mp4"... and the join was
+            # left as "Title_3.mp4" once they were deleted. The folder is
+            # inside the export folder, on the same drive, so a big export
+            # does not fill the home drive and keeping a part is a rename.
+            if not concat:
+                export_parts(output_dir)
+                return
+            Path(output_dir).mkdir(parents=True, exist_ok=True)
+            parts_dir = Path(tempfile.mkdtemp(prefix=".joining-", dir=output_dir))
+            try:
+                export_parts(parts_dir)
+            finally:
+                # Whatever is still here finished but was not joined
+                # (Stop, a failed clip or join, a failed move): keep it
+                # in the export folder. Never delete a finished clip.
+                for leftover in sorted(parts_dir.iterdir()):
+                    try:
+                        shutil.move(str(leftover), str(generate_export_path(
+                            "trim", ext, base_dir=output_dir,
+                            source_name=source_title)))
+                    except OSError:
+                        pass
+                try:
+                    parts_dir.rmdir()
+                except OSError:
+                    pass
+
+        def export_parts(parts_dir):
             produced = []
             for i, (start, end) in enumerate(ranges, 1):
                 if dialog.cancel_event.is_set():
                     break
                 output_path = str(generate_export_path(
-                    "trim", ext, base_dir=output_dir,
+                    "trim", ext, base_dir=parts_dir,
                     source_name=source_title,
                 ))
 
@@ -2489,8 +2521,9 @@ class TrimTab(ctk.CTkFrame):
                     return
 
             if dialog.cancel_event.is_set():
-                # Clips that finished before Stop stay on disk, but they
-                # aren't the export that was asked for: not recorded.
+                # Clips that finished before Stop stay on disk (moved out
+                # of a join's scratch folder), but they aren't the export
+                # that was asked for: not recorded.
                 self._post(stopped)
                 return
 
@@ -2512,6 +2545,7 @@ class TrimTab(ctk.CTkFrame):
                     produced, combined,
                     transition=transition, duration=trans_dur,
                     cancel_event=dialog.cancel_event,
+                    preset_name=preset, options=options,
                 )
                 if dialog.cancel_event.is_set():
                     self._post(stopped)
@@ -2527,6 +2561,20 @@ class TrimTab(ctk.CTkFrame):
                     # Reported as a plain success before, with the clips
                     # quietly left as separate files.
                     join_failed = True
+            if concat:
+                if not final_path:
+                    # Not joined (failed, or only one clip finished):
+                    # the parts are the export, so move them to the folder.
+                    moved = []
+                    for p in produced:
+                        target = generate_export_path(
+                            "trim", ext, base_dir=output_dir, source_name=source_title)
+                        try:
+                            shutil.move(p, target)
+                        except OSError:
+                            continue  # Left for the scratch folder's cleanup.
+                        moved.append(str(target))
+                    produced = moved
             # Every file left on disk goes into History: the joined file,
             # or each clip when they were not joined (or the join failed).
             saved = [final_path] if final_path else list(produced)

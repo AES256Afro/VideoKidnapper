@@ -36,7 +36,13 @@ def record_screen(
     progress_callback=None,
     temp_base=None,
 ):
-    """Capture screen frames to a temp PNG sequence; return the folder path.
+    """Capture screen frames to a temp PNG sequence.
+
+    Returns ``(folder, frame_rate, frame_count)``. ``frame_rate`` is the
+    rate actually captured, ``frame_count`` over the time recorded, which
+    is what the frames must be encoded at. Saving a PNG of a Retina or 4K
+    screen can take longer than 1/``fps``, and encoded at the asked-for
+    ``fps`` those recordings came out short and fast.
 
     ``region`` is either None (primary monitor), or a dict ``{"left", "top",
     "width", "height"}`` — same shape mss expects.
@@ -48,14 +54,14 @@ def record_screen(
     cancel_event = cancel_event or threading.Event()
 
     interval = 1.0 / max(1, fps)
-    start = time.time()
+    start = time.monotonic()
     frame_idx = 0
 
     mss_mod = _get_mss()
     with mss_mod.mss() as sct:
         target = region or sct.monitors[1]
         while not cancel_event.is_set():
-            elapsed = time.time() - start
+            elapsed = time.monotonic() - start
             if elapsed >= duration_seconds:
                 break
 
@@ -68,8 +74,20 @@ def record_screen(
                 progress_callback(elapsed)
 
             next_tick = start + frame_idx * interval
-            sleep_for = next_tick - time.time()
+            sleep_for = next_tick - time.monotonic()
             if sleep_for > 0:
                 time.sleep(sleep_for)
+    recorded = time.monotonic() - start
 
-    return base, fps, frame_idx
+    return base, measured_rate(frame_idx, recorded, fps), frame_idx
+
+
+def measured_rate(count, seconds, nominal):
+    """Frames per second actually captured, at most ``nominal``.
+
+    Three decimals, as ``encode._video_rate`` writes the output rate, so
+    the input and output rates match and no frame is dropped or doubled.
+    """
+    if count <= 0 or seconds <= 0:
+        return nominal
+    return min(float(nominal), round(count / seconds, 3))
