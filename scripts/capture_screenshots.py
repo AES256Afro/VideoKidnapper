@@ -110,6 +110,11 @@ def load_demo(app):
     editor = app.trim_tab
     editor._load_path(str(DEMO_VIDEO))
     wait_for_editor_assets(app, editor)
+    # The media card's thumbnail arrives from a background thread.
+    deadline = time.time() + 8.0
+    while editor._media_thumb is None and time.time() < deadline:
+        app.update()
+        time.sleep(0.05)
     return editor
 
 
@@ -192,6 +197,9 @@ def shot_studio_export():
     editor._queue_range()
     editor._apply_selection(4.4, 9.8)
     editor._apply_platform_preset("TikTok")
+    # Blur fill, the usual Shorts look: the whole picture over a blurred
+    # copy. The preset's centre crop would keep a third of a 16:9 clip.
+    editor.options.aspect_fill_var.set("Blur fill")
     app.show_workspace("export")
     pump(app, 0.4)
     grab(app, "studio_export.png")
