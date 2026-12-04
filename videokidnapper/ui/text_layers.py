@@ -7,7 +7,7 @@ from contextlib import contextmanager
 
 import customtkinter as ctk
 
-from videokidnapper.config import TEXT_STYLES, POSITION_MAP, TEXT_COLORS
+from videokidnapper.config import TEXT_STYLES, POSITION_MAP, TEXT_COLORS, caption_size
 from videokidnapper.ui import theme as T
 from videokidnapper.utils import font_index
 from videokidnapper.utils.coerce import coerce_float, coerce_int
@@ -172,6 +172,11 @@ def _find_font_path(font_name, bold=False, italic=False, fonts_dir=None):
     ``fonts_dir`` overrides the platform search path — the tests use it
     to exercise resolution against a temp directory.
     """
+    # A family name, never a path: a font name from a project file could
+    # otherwise point the lookup at any file, a network share included.
+    if (not isinstance(font_name, str) or any(c in font_name for c in "/\\:")
+            or os.path.isabs(font_name)):
+        font_name = "Arial"
     if fonts_dir is None:
         # The installed font that really has this family name, when the
         # index knows it; the guesses below cover the rest.
@@ -291,6 +296,7 @@ class TextLayer:
         # private fields so a round-trip doesn't normalise them away.
         self._borderw = 2
         self._shadow_offset = (2, 2)
+        self._boxborderw = 8
         self.time_slider = _TimeRange(
             0, max(self.video_duration, 0.1), command=self._on_time_change)
         # Motion path (meme-style tracked caption). While armed, dragging
@@ -374,11 +380,15 @@ class TextLayer:
         }.get(pos, "Bottom Center")
 
         self.position_var.set(pos_display)
-        self.size_var.set(str(style.get("fontsize", 24)))
+        short = getattr(self.master, "frame_short_side", 0)
+        self.size_var.set(str(caption_size(style.get("fontsize", 24), short)))
+        # Outline, box padding and shadow are frame pixels too: scaled
+        # with the font, or they shrink to hairlines on 4K.
+        self._borderw = caption_size(int(style.get("borderw", 0) or 2), short)
+        self._boxborderw = caption_size(int(style.get("boxborderw", 8)), short)
+        self._shadow_offset = (caption_size(2, short),) * 2
         self.box_var.set(style.get("box", False))
         self.outline_var.set(int(style.get("borderw", 0) or 0) > 0)
-        if int(style.get("borderw", 0) or 0) > 0:
-            self._borderw = int(style["borderw"])
         self.shadow_var.set(
             bool(style.get("shadowx") or style.get("shadowy")))
 
@@ -481,6 +491,7 @@ class TextLayer:
             "fontcolor": fontcolor,
             "position": pos_expr,
             "box": self.box_var.get(),
+            "boxborderw": self._boxborderw,
             "bold": bool(self.bold_var.get()),
             "italic": bool(self.italic_var.get()),
             "borderw": self._borderw if self.outline_var.get() else 0,
@@ -520,6 +531,7 @@ class TextLayer:
         self.outline_var.set(borderw > 0)
         if borderw > 0:
             self._borderw = borderw
+        self._boxborderw = max(0, coerce_int(data.get("boxborderw", 8), 8))
         sx = coerce_int(data.get("shadowx", 0) or 0, 0)
         sy = coerce_int(data.get("shadowy", 0) or 0, 0)
         self.shadow_var.set(bool(sx or sy))
@@ -586,6 +598,8 @@ class TextLayersPanel(ctk.CTkFrame):
         )
         self.layers = []
         self.video_duration = 0
+        # Shorter side of the loaded video, so a style's size fits it.
+        self.frame_short_side = 0
         self._expanded = False
         self._on_change = on_change
         # batch_changes() nesting depth, and whether a change arrived

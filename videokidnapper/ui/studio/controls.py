@@ -26,15 +26,35 @@ def hint(parent, text, wrap=280):
     )
 
 
+class Segmented(ctk.CTkSegmentedButton):
+    """CTkSegmentedButton whose selected segment also changes text colour.
+
+    ctk gives every segment one text colour, so the selected segment
+    could differ by fill alone, and a soft fill that keeps body text
+    readable sits too close to the surface to see (under 1.4:1 in every
+    theme). The selected segment takes the accent fill and the
+    on-accent text, like a primary button.
+    """
+
+    def _unselect_button_by_value(self, value):
+        super()._unselect_button_by_value(value)
+        if value in self._buttons_dict:
+            self._buttons_dict[value].configure(text_color=T.TEXT)
+
+    def _select_button_by_value(self, value):
+        super()._select_button_by_value(value)
+        self._buttons_dict[value].configure(text_color=T.TEXT_ON_ACCENT)
+
+
 def segmented(parent, values, variable=None, command=None, height=28, **kwargs):
-    """Connected toggle buttons; the selected one is tinted with the accent."""
-    return ctk.CTkSegmentedButton(
+    """Connected toggle buttons; the selected one is filled with the accent."""
+    return Segmented(
         parent, values=values, variable=variable, command=command,
         height=height,
         font=T.font(T.SIZE_SM),
         fg_color=T.BORDER_STRONG,
-        selected_color=T.ACCENT_SOFT,
-        selected_hover_color=T.ACCENT_SOFT,
+        selected_color=T.ACCENT,
+        selected_hover_color=T.ACCENT_HOVER,
         unselected_color=T.BG_SURFACE,
         unselected_hover_color=T.BG_HOVER,
         text_color=T.TEXT,
@@ -145,8 +165,12 @@ class TimeField(ctk.CTkFrame):
         self.entry.bind("<KeyRelease>", lambda _e: self._check())
 
     def _fire(self, _event=None):
-        if self.command:
-            self.command(self.var.get())
+        # Only a change: clicking in and out of the box moved the playhead
+        # and marked a saved project as changed.
+        text = self.var.get()
+        if self.command and text != getattr(self, "_shown", None):
+            self._shown = text
+            self.command(text)
         self._check()
 
     def _check(self):
@@ -162,6 +186,7 @@ class TimeField(ctk.CTkFrame):
 
     def set_value(self, value):
         self.var.set(value)
+        self._shown = self.var.get()
         self.entry.configure(border_color=T.BORDER_STRONG)
 
     def get_value(self):

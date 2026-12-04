@@ -10,14 +10,12 @@ reached from here instead of from top-level tabs. Both are built the
 first time they are shown, by the app (see ``App._ensure_tab``).
 """
 
-import os
-import subprocess
 from pathlib import Path
 from tkinter import filedialog
 
 import customtkinter as ctk
 
-from videokidnapper.config import PRESETS
+from videokidnapper.config import PRESETS, preset_summary
 from videokidnapper.core.frame_geometry import frame_change_note
 from videokidnapper.ui import theme as T
 from videokidnapper.ui.editor_options import (
@@ -29,12 +27,11 @@ from videokidnapper.ui.studio import controls as C
 from videokidnapper.ui.studio.export_progress import ExportProgress
 from videokidnapper.ui.theme import button
 from videokidnapper.utils.file_naming import NAMING_STYLES
+from videokidnapper.utils.file_open import open_path
 from videokidnapper.utils.time_format import seconds_to_hms
 
 FORMAT_SEGMENTS = ["MP4", "GIF", "MP3"]
-QUALITY_DETAIL = {
-    name: f"{p['width'] or 'Full'} wide · {p['fps']} fps" for name, p in PRESETS.items()
-}
+QUALITY_DETAIL = {name: preset_summary(name) for name in PRESETS}
 TRANSITION_DURATIONS = ["0.25s", "0.5s", "1s", "1.5s"]
 
 
@@ -295,10 +292,7 @@ class ExportWorkspace(ctk.CTkFrame):
     def _open_folder(self):
         folder = self.editor.options.get_output_folder()
         if folder and Path(folder).exists():
-            if os.name == "nt":
-                os.startfile(folder)  # noqa: S606 — user-chosen folder
-            else:
-                subprocess.Popen(["xdg-open", folder])
+            open_path(folder)
 
     def _remove_range(self, index):
         self.editor.remove_range(index)
@@ -324,11 +318,13 @@ class ExportWorkspace(ctk.CTkFrame):
         opts = ed.options
         has_video = bool(ed.video_path)
 
+        gathered = ed._gather_ranges() if has_video else []
         if has_video:
             start, end = ed.timeline.get_values()
+            saved = ed.selection_is_saved()
             self.selection_label.configure(
                 text=f"Selection   {seconds_to_hms(start)} → {seconds_to_hms(end)}"
-                     f"   ({end - start:.1f} s)")
+                     f"   ({end - start:.1f} s)" + ("   · saved below" if saved else ""))
         else:
             self.selection_label.configure(text="No video yet. Open one in Import.")
 
@@ -384,7 +380,8 @@ class ExportWorkspace(ctk.CTkFrame):
                                       else None, ext)
         self.naming_example.configure(text=f"e.g.  {example}" if example else "")
 
-        count = len(ranges) + (1 if has_video else 0)
+        # The export's own list: a selection already saved counts once.
+        count = len(gathered)
         joined = bool(opts.concat_var.get()) and count > 1 and fmt == "MP4"
         files = "1 file" if joined or count == 1 else f"{count} files"
         lines = [f"{fmt} · {quality} · {files}"]

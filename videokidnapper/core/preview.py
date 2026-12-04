@@ -70,7 +70,9 @@ def get_frame_at(video_path, timestamp_seconds, cache_key=None, max_height=None)
     ``max_height`` asks ffmpeg for a smaller frame, which is much cheaper
     to decode, keep and resize when only a thumbnail is needed.
     """
-    key = cache_key or (str(video_path), round(timestamp_seconds, 2), max_height)
+    # Microseconds: two decimals let neighbouring frames of a 120 or 240
+    # fps clip share a key, so a frame step showed the wrong frame.
+    key = cache_key or (str(video_path), round(timestamp_seconds, 6), max_height)
     cached = _cache_get(key)
     if cached is not None:
         return cached
@@ -93,7 +95,7 @@ def get_frame_at(video_path, timestamp_seconds, cache_key=None, max_height=None)
 
 def peek_frame(video_path, timestamp_seconds):
     """The cached full frame at ``timestamp_seconds``, or None. Never runs ffmpeg."""
-    return _cache_get((str(video_path), round(timestamp_seconds, 2), None))
+    return _cache_get((str(video_path), round(timestamp_seconds, 6), None))
 
 
 def extract_thumbnail_strip(video_path, duration, count=10, height=None):

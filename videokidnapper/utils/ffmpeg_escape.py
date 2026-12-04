@@ -59,12 +59,18 @@ def escape_path(path: "str | None") -> str:
     On Windows, forward slashes are preferred and drive-letter colons must be
     escaped. Backslashes and single quotes are also escaped so the value can
     be wrapped in single quotes.
+
+    A single quote becomes ``\\'\\''``: close the quote, an escaped quote,
+    reopen. The filter graph and then the filter's options each strip one
+    level of quoting, so the concat demuxer's one-level ``'\\''`` broke the
+    filter. The old curly-quote swap named a file that does not exist, and
+    ffmpeg silently drew the caption in a fallback font.
     """
     if path is None:
         return ""
     p = str(path).replace("\\", "/")
     # Now escape characters that remain problematic inside filter args.
-    p = p.replace("\\", "\\\\").replace(":", "\\:").replace("'", "\u2019")
+    p = p.replace("\\", "\\\\").replace(":", "\\:").replace("'", "\\'\\''")
     return p
 
 

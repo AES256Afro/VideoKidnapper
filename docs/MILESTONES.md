@@ -480,6 +480,166 @@ known.
 - Mobile companion or web demo — only if the architecture decision (M17)
   makes it cheap.
 
+### Audit of 2026-12-03 (M21 to M27)
+
+A staged audit (design, QoL, function, usability, code, bugs, security)
+found about 170 items. The fixes below landed on `audit/2026-12-03-fixes`;
+the rest are sequenced here. Finding IDs refer to the audit record, which
+is kept outside the repo.
+
+### M21: v1.9.3, audit fixes (P1 / M, released)
+
+- Export at the preview's size and frame rate (short-side presets, MP4 at
+  the source rate up to the preset cap).
+- Range de-duplication, batch without the hand crop, captions sized to the
+  frame, transport row visible, exact frame steps, joined-export naming,
+  transition joins in sync, slow-motion GIFs, still-GIF and unreadable
+  stickers, screen-recording rate, open/reveal helpers on every platform,
+  GIF loop labels, project title and link, theme contrast, disabled buttons.
+- **Exit:** full suite green with Tk; CHANGELOG [Unreleased] lists every
+  user-visible fix.
+
+### M22: v1.9.4, export accuracy part two (P1 / M)
+
+- Done in 1.9.3: the size estimate is measured from a short sample encode,
+  so it covers Speed (B9/F5), captions, stickers and the encoder. Still to
+  do: Discord presets use the current limits (F18).
+- Stickers can be scaled above their pixel size, relative to the frame
+  (F8/U13).
+- Join step reports progress instead of sitting at 99% (Q4); the result
+  card lists every file of a multi-part export (Q26).
+- Decide whether the frame-shape scale may upscale a small crop (F12).
+- Preview: variable-frame-rate clips play at the right speed (B5); Speed,
+  Mute and caption Fade show in the preview (F24, F25).
+- The result card shows the file's real size and resolution and checks it
+  against the platform's limit; the timeline bar describes every part that
+  will be exported, not only the selection.
+- Caption edge margins scale with the frame (outline, box and shadow
+  already do); the preview reads the caption box colour from the layer.
+- Faster previews and GIFs: decode the filmstrip in one pass for short
+  clips; encode a sticker GIF's intermediate at the GIF rate, ultrafast.
+- **Exit:** an export of each preset at 4:3, 16:9 and 9:16, with speed 0.5
+  and 2, matches the estimate within 15% and the preview's framing.
+
+### M23: v1.10.0, editor comfort (P2 / M)
+
+- Undo covers the Clip and Color tabs (Q5); Mute, Speed and Rotate reset per
+  video instead of carrying over (Q6/U6).
+- Drag and drop takes images, subtitles and projects anywhere in the window
+  (Q8, U20); clicking a caption or sticker in the preview selects it (U11).
+- Remaining disabled-button call sites use `theme.set_enabled` (batch queue,
+  setup page, inspector, import workspace, multi-range).
+- Error text is shown in full and points at something the user can do
+  (U8, U9, Q17); macOS screen-recording permission guidance (U17). The CLI
+  and batch export show the encoder's failure advice, as Edit does.
+- macOS polish: right-click on batch rows (U15), Cmd in in-app text (U18),
+  native fonts and icons (D5, D12), crop dimming draws correctly (D4).
+- Captions by ear: set a caption's start or end to the playhead with a key,
+  add one with T; timeline edges snap to the playhead and other clips.
+- Remembered places: recent videos on Import, file pickers that start in
+  the last folder (SRT next to its video), recent overlay images, a deeper
+  timeline zoom with "fit selection".
+- Clear messages for unreadable files, images opened as videos, and an
+  unwritable batch folder; one download bar across video and audio streams.
+- Layout at small sizes: labels no longer push their buttons out of view,
+  the transport row drops icons before covering the timecode, one
+  "selected" look on the Export page, and the same timing fields for text
+  and images.
+- A video loaded with the URL batch queue's Use button keeps its title and
+  link, as a single download does.
+- CLI accepts 1:30 times and a `--platform` preset; finished long jobs
+  notify when the window is in the background.
+- **Exit:** a scripted walkthrough of Import, Edit and Export at 1024x640 on
+  macOS and Windows shows no clipped control (D3, D7, D16).
+
+### M24: distribution and supply chain (P2, budget-gated)
+
+- Update integrity beyond the checksum (ties into M8 signing).
+- Pin third-party CI actions to commit SHAs.
+- Bundled builds: a working yt-dlp update path (F10/U10), Whisper captions
+  shipped or the claim removed from README and site (F6), plugins loadable
+  or documented as source-only (F27).
+- AMD encoder quality presets (F11).
+- **Exit:** the README and site claim nothing the shipped builds lack.
+
+### M25: code health from the audit (continuous)
+
+- `core` stops importing from `ui` (C5); remove dead modules and the tests
+  that cover them (C6).
+- Log swallowed decoder and listener errors (C7, C11); detect a cancelled
+  download by type, not message text (C12).
+- Image overlays get a plain data model instead of hidden widgets (C13);
+  refreshable caches (C14); the pip install timeout fires (C15).
+- `gif_loop` holds one meaning, the play count; the muxer flag is worked
+  out in `core`, not stored in the options.
+- One `_run_encode` helper for the five copied encode loops; it also stops
+  `frames_to_video` leaving a partial file. Fix four comments that
+  contradict the code.
+- **Exit:** ruff BLE001 clean in `core/`.
+
+### M26: iOS/macOS app (owner decision)
+
+- The SwiftUI app in `VideoKidnapperApp New/` is uncommitted work. The audit
+  found captions that never render, captions shown late, export failing for
+  sources with no audio track, and black output for some rotated sources,
+  plus dark-mode, entitlement and temp-file issues. Fix before it ships.
+
+### M27: v1.11.0, made for the platforms (P2 / M)
+
+From the Stage 3 feature sweep: what a clip tool for Discord, X, Instagram,
+TikTok and YouTube is expected to do.
+- Download only what is needed: a from/to section and a resolution cap
+  (yt-dlp `download_ranges`, `format_sort`), and open a link at its
+  timestamp (`?t=95`).
+- Fetch the video's own subtitles with the link, and clean up YouTube's
+  rolling auto-captions on import (each line currently appears twice).
+- Presets that fit the platform: X and Bluesky keep a vertical clip's
+  shape, Instagram Post uses 4:5, and X warns past its length limit.
+- Copy the exported file to the clipboard for Discord and Slack.
+- Small editing tools people reach for: blur or pixelate a region, audio
+  fade in and out, save the current frame as an image, join saved ranges
+  into one GIF, and say when a post held several videos.
+- **Exit:** each feature has a test, and the README's feature list matches.
+
+### Close the gaps (after the audit)
+
+What the audit as a whole shows is missing, in order of value. Each gap
+says what closes it and where it lands.
+
+1. **Nothing compares an export with the preview.** The shrunken export
+   shipped because tests checked filter strings, not the file. Close it
+   with an export matrix test on real ffmpeg: each preset at 4:3, 16:9 and
+   9:16, speed 0.5 and 2, asserting width, height, frame rate, duration
+   and the size estimate within 15%. CI already installs ffmpeg. (M22
+   exit, made automatic.)
+2. **macOS is not in the CI test matrix** (Ubuntu and Windows only), yet
+   Open, Show in folder, Safari cookies and Cmd keys all broke there. Add
+   `macos-latest` to the test job. (M23)
+3. **The fixes are not in users' hands.** The audit commits on
+   `audit/2026-12-03-fixes` are unpushed; v1.9.3 is not tagged. Push,
+   review, release with the CHANGELOG. (M21, owner)
+4. **A failure tells the user less than the app knows.** Failure advice
+   reaches only the Edit export; a crash log exists but nothing helps a
+   user hand it over. One failure path for Edit, batch and CLI, and a
+   "Copy diagnostics" button (version, OS, ffmpeg version, last log
+   lines, home folder masked). (M23)
+5. **Speed has no baseline.** The optimization sweeps timed things once
+   by hand. A `scripts/bench.py` that times startup, a preview frame, the
+   filmstrip and a 10 s export per preset, with the numbers kept in
+   `docs/`, before M22's speed work. (M22)
+6. **The README promises what bundled builds lack** (Whisper captions,
+   yt-dlp updates, plugins). A release check that compares the README's
+   feature list with what the frozen build can import. (M24 exit)
+7. **About 45 low findings are recorded only outside the repo.** File the
+   user-facing ones as issues grouped by area so they are not lost when
+   the record is. (M25)
+8. **The iOS/macOS app exists only on one disk**, uncommitted, with known
+   export and caption defects. Commit it to a branch or set it aside on
+   purpose. (M26, owner)
+9. **Decisions that block work:** update signing key (M24), whether a
+   small crop may be scaled up (M22), and whether network media on another
+   server is refused or asked about.
+
 ---
 
 ## 5. Sequencing logic, in one paragraph

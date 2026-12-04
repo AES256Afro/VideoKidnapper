@@ -39,6 +39,7 @@ import tkinter.font as tkfont
 import customtkinter as ctk
 from PIL import Image, ImageDraw, ImageTk
 
+from videokidnapper.core.export_checks import MIN_SELECTION_S
 from videokidnapper.ui import theme as T
 
 
@@ -58,7 +59,6 @@ HANDLE_W = 12           # width of the trim handles' tabs on the media lanes
 MEDIA_LANES = ("video", "audio")
 DRAG_SLOP_PX = 3        # a press that moves less than this is a click
 MIN_CLIP_S = 0.1        # shortest a clip can be resized to
-MIN_SELECTION_S = 0.05  # shortest selection a drag can make
 FADE_OUTSIDE = 0.62     # how far the cut-away video and audio fade out
 TICK_STEPS = (0.1, 0.2, 0.5, 1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 1800)
 MAX_ZOOM = 40.0
@@ -96,12 +96,27 @@ def tick_step(visible_seconds, width_px, min_label_px=70):
 
 def format_tick(t, step):
     """``m:ss`` labels, with tenths when the step is under a second."""
+    # Round the whole time first: rounding only the seconds turned
+    # 59.9999 into "0:60".
     t = max(0.0, t)
-    minutes = int(t // 60)
-    seconds = t - minutes * 60
     if step < 1:
-        return f"{minutes}:{seconds:04.1f}"
-    return f"{minutes}:{int(round(seconds)):02d}"
+        minutes, tenths = divmod(int(round(t * 10)), 600)
+        return f"{minutes}:{tenths / 10:04.1f}"
+    minutes, seconds = divmod(int(round(t)), 60)
+    return f"{minutes}:{seconds:02d}"
+
+
+def ruler_ticks(start, end, step):
+    """``(t, is_major)`` for each ruler tick from ``start`` to ``end``.
+
+    Ticks are five to a ``step``. Each is ``k * minor`` rather than a
+    running sum, which drifted far enough to mislabel major ticks.
+    """
+    minor = step / 5
+    k = int(start / minor)
+    while k * minor <= end + 1e-9:
+        yield k * minor, k % 5 == 0
+        k += 1
 
 
 def view_window(duration, zoom, focus):
@@ -661,19 +676,15 @@ class TimelineView(ctk.CTkFrame):
         c = self.canvas
         start, end = self._view
         step = tick_step(end - start, width)
-        minor = step / 5
-        t = (int(start / minor)) * minor
-        while t <= end + 1e-9:
+        for t, is_major in ruler_ticks(start, end, step):
             x = self._t2x(t)
             if x >= x0:
-                is_major = abs(round(t / step) * step - t) < minor / 2
                 if is_major:
                     c.create_line(x, RULER_H - 10, x, RULER_H, fill=T.BORDER_STRONG)
                     c.create_text(x + 3, 4, text=format_tick(t, step), anchor="nw",
                                   fill=T.TEXT_MUTED, font=self._font_mono)
                 else:
                     c.create_line(x, RULER_H - 4, x, RULER_H, fill=T.BORDER)
-            t += minor
 
     def _clip_label(self, text, max_px):
         if max_px < 14:

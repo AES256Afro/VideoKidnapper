@@ -230,10 +230,28 @@ _REDDIT_MEDIA_RE = re.compile(
 
 
 def _reddit_media_url(err_msg):
-    """Decode the real media URL from a Reddit ``/media?url=`` error, or None."""
+    """Decode the real media URL from a Reddit ``/media?url=`` error, or None.
+
+    Only an https link on Reddit's own media host is returned: the value
+    comes from the page being downloaded, so anything else (another
+    scheme, another host) is not fetched.
+    """
     from urllib.parse import unquote
     m = _REDDIT_MEDIA_RE.search(err_msg or "")
-    return unquote(m.group(1)) if m else None
+    if not m:
+        return None
+    url = unquote(m.group(1))
+    return url if _is_reddit_media_link(url) else None
+
+
+def _is_reddit_media_link(url):
+    from urllib.parse import urlparse
+    try:
+        parts = urlparse(url)
+        host = (parts.hostname or "").lower()
+    except ValueError:
+        return False
+    return parts.scheme == "https" and (host == "redd.it" or host.endswith(".redd.it"))
 
 
 def _download_direct_media(media_url, progress_callback=None, cancel_event=None):
@@ -249,6 +267,8 @@ def _download_direct_media(media_url, progress_callback=None, cancel_event=None)
     import urllib.request
     from urllib.parse import urlparse
 
+    if not _is_reddit_media_link(media_url):
+        raise RuntimeError("not a Reddit media link")
     _ensure_temp_dir()
     req = urllib.request.Request(media_url, headers={"User-Agent": _DEFAULT_UA})
     with urllib.request.urlopen(req, timeout=_PROBE_TIMEOUT_SECONDS) as resp:
@@ -295,7 +315,8 @@ def download_video(url, progress_callback=None, cancel_event=None, cookies=None,
     import yt_dlp
 
     _ensure_temp_dir()
-    result = {"path": None, "title": None, "platform": None, "error": None}
+    result = {"path": None, "title": None, "platform": None, "error": None,
+              "url": url}
     cancel_event = cancel_event or threading.Event()
 
     def progress_hook(d):
@@ -338,6 +359,7 @@ def download_video(url, progress_callback=None, cancel_event=None, cookies=None,
                     if entries:
                         info = entries[0]
                 result["title"] = info.get("title") or info.get("id") or "Unknown"
+                result["url"] = info.get("webpage_url") or url
                 if info.get("requested_downloads"):
                     result["path"] = info["requested_downloads"][0]["filepath"]
                 else:

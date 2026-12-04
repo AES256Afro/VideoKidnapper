@@ -21,6 +21,11 @@ class ProbeError(RuntimeError):
     """ffprobe failed to read the file (missing binary, bad media, timeout)."""
 
 
+class ProbeUnavailable(ProbeError):
+    """ffprobe could not do its job at all (missing, blocked, timed out):
+    nothing is known about the file, which may be fine."""
+
+
 _info_cache = {}
 _info_lock = threading.Lock()
 
@@ -66,7 +71,8 @@ def _probe(input_path):
         "-print_format", "json",
         "-show_format",
         "-show_streams",
-        str(input_path),
+        # Bare, a relative path such as "-report" was read as an option.
+        "-i", str(input_path),
     ]
     # A corrupt file / missing codec / killed process used to land here
     # as a naked JSONDecodeError and propagate to the Tk event loop. Wrap
@@ -76,12 +82,12 @@ def _probe(input_path):
             cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=10, **_run_kwargs(),
         )
     except FileNotFoundError as exc:
-        raise ProbeError(f"ffprobe not found on PATH: {exc}") from exc
+        raise ProbeUnavailable(f"ffprobe not found on PATH: {exc}") from exc
     except OSError as exc:
         # Blocked by antivirus, no permission to run it, and the like.
-        raise ProbeError(f"ffprobe could not run: {exc}") from exc
+        raise ProbeUnavailable(f"ffprobe could not run: {exc}") from exc
     except subprocess.TimeoutExpired as exc:
-        raise ProbeError(
+        raise ProbeUnavailable(
             f"ffprobe timed out after 10s reading {input_path!r}",
         ) from exc
     if result.returncode != 0:
@@ -122,6 +128,14 @@ def _probe(input_path):
         duration = 0.0
     if duration != duration or duration in (float("inf"), float("-inf")):
         duration = 0.0
+    # The picture's own length; the file's can be longer when the sound
+    # runs on. 0.0 when the container does not say (MKV, WebM).
+    try:
+        video_duration = float((video_stream or {}).get("duration", 0))
+    except (TypeError, ValueError):
+        video_duration = 0.0
+    if not 0 < video_duration < float("inf"):
+        video_duration = 0.0
     width = coerce_int(video_stream.get("width"), 0) if video_stream else 0
     height = coerce_int(video_stream.get("height"), 0) if video_stream else 0
     # Phone footage is usually stored landscape with a Display Matrix
@@ -145,6 +159,7 @@ def _probe(input_path):
         fps = 30.0
     return {
         "duration": duration,
+        "video_duration": video_duration,
         "width": width,
         "height": height,
         "fps": fps,
@@ -193,7 +208,7 @@ def _display_rotation(stream):
 
 
 def extract_frame(input_path, timestamp_seconds, max_height=None):
-    """Pull a single PNG-encoded frame at ``timestamp_seconds``.
+    """Pull a single frame at ``timestamp_seconds`` (sent as PPM).
 
     Used by the preview cache and thumbnail strip. Returns a PIL
     ``Image`` or ``None`` on failure. No exception on missing frames —
@@ -205,9 +220,11 @@ def extract_frame(input_path, timestamp_seconds, max_height=None):
     from PIL import Image
     import io
 
+    # Six decimals: at 29.97 fps, three put -ss past the frame's start
+    # about half the time, so frame stepping skipped and repeated frames.
     cmd = [
         _get_ffmpeg(),
-        "-ss", f"{max(0.0, float(timestamp_seconds)):.3f}",
+        "-ss", f"{_last_frame_clamp(input_path, timestamp_seconds):.6f}",
         "-i", str(input_path),
         "-vframes", "1",
     ]
@@ -219,7 +236,9 @@ def extract_frame(input_path, timestamp_seconds, max_height=None):
         cmd += ["-vf", vf]
     cmd += [
         "-f", "image2pipe",
-        "-vcodec", "png",
+        # PPM, not PNG: the frame is decoded again at once, and PNG's
+        # compression cost 25 to 35% of every scrubbed frame.
+        "-vcodec", "ppm",
         "-",
     ]
     result = subprocess.run(cmd, capture_output=True, timeout=10, **_run_kwargs())
@@ -233,6 +252,29 @@ def extract_frame(input_path, timestamp_seconds, max_height=None):
     if result.returncode != 0 or not result.stdout:
         return None
     return Image.open(io.BytesIO(result.stdout))
+
+
+def _last_frame_clamp(input_path, timestamp_seconds):
+    """``timestamp_seconds``, held no later than the last frame's start.
+
+    ``-ss`` returns the first frame at or after the time, so a seek past
+    the last frame's start (Whole video, End here, stepping to the end)
+    came back empty and the preview kept showing the previous frame.
+    """
+    import math
+
+    t = max(0.0, float(timestamp_seconds))
+    try:
+        info = get_video_info(input_path)
+    except Exception:
+        return t
+    end = info.get("video_duration") or info.get("duration") or 0.0
+    fps = info.get("fps") or 0.0
+    if end <= 0 or fps <= 0:
+        return t
+    # Floored, so rounding to six decimals cannot land past the frame.
+    last_start = math.floor(max(0.0, end - 1.0 / fps) * 1e6) / 1e6
+    return min(t, last_start)
 
 
 def extract_waveform(input_path, buckets=400, duration=None):
@@ -268,15 +310,22 @@ def extract_waveform(input_path, buckets=400, duration=None):
     if result.returncode != 0 or not result.stdout:
         return []
 
-    return _peaks(result.stdout, buckets)
+    # Bucketed against the timeline's length, not the audio's: 2 s of
+    # sound under an 8 s video was stretched across the whole timeline.
+    return _peaks(result.stdout, buckets,
+                  total_samples=int(round(duration * sample_rate)))
 
 
-def _peaks(raw, buckets):
+def _peaks(raw, buckets, total_samples=None):
     """Peak level per bucket of signed 16-bit little-endian samples.
 
     ``array`` plus the built-in ``max``/``min`` keep the scan in C. The
     old per-sample generator took seconds for an hour of audio (14
     million samples at 4 kHz) on the thread that feeds the timeline.
+
+    ``total_samples`` is how many samples the buckets span; buckets past
+    the end of ``raw`` are silent and samples past it are left out.
+    Defaults to the length of ``raw``.
     """
     import sys
     from array import array
@@ -285,7 +334,8 @@ def _peaks(raw, buckets):
     samples.frombytes(raw[: len(raw) - len(raw) % 2])
     if sys.byteorder != "little":
         samples.byteswap()
-    total_samples = len(samples)
+    if total_samples is None:
+        total_samples = len(samples)
     if total_samples < buckets:
         return []
     window = total_samples // buckets

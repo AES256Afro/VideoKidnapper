@@ -66,16 +66,25 @@ def postpone_autosave():
         pass
 
 
-def build_document(source_path, editor_state, export_state, project_path=None):
+def build_document(source_path, editor_state, export_state, project_path=None,
+                   source_title=None, source_url=None):
+    """The project document. ``source_title`` and ``source_url`` are the
+    downloaded video's title and link, saved when known so a reopened
+    project names its exports by the title, not the file name."""
     source = Path(source_path).expanduser().resolve()
     project_file = Path(project_path).expanduser().resolve() if project_path else None
+    source_entry = _portable_path(source, project_file)
+    if source_title:
+        source_entry["title"] = str(source_title)
+    if source_url:
+        source_entry["url"] = _shareable_url(source_url)
     return {
         "schema_version": SCHEMA_VERSION,
         "app_version": __version__,
         "saved_at": datetime.now(timezone.utc).isoformat(),
         "project_path": str(project_file) if project_file else "",
         "linked_project_path": str(project_file) if project_file else "",
-        "source": _portable_path(source, project_file),
+        "source": source_entry,
         "editor": _prepare_editor_paths(editor_state, project_file),
         "export": dict(export_state or {}),
     }
@@ -153,6 +162,7 @@ def _validated(data, project_file):
         raise ProjectFileError("Project source path is missing")
     if not _valid_portable_path(data["source"]):
         raise ProjectFileError("Project source path is invalid")
+    _drop_bad_source_details(data["source"])
     if not isinstance(data.get("export", {}), dict):
         raise ProjectFileError("Project export state must be an object")
     editor = data["editor"]
@@ -175,6 +185,7 @@ def _validated(data, project_file):
     linked = data.get("linked_project_path") or ""
     if not isinstance(linked, str):
         raise ProjectFileError("Project link is invalid")
+    _reject_network_paths(data, linked, project_file)
     # Relative paths are tried against the file's real location first, so
     # a project folder that was moved or shared still finds its media.
     # linked_project_path is where the project was when it was saved. It
@@ -219,6 +230,90 @@ def _valid_range(value):
 
 def _valid_portable_path(value):
     return all(isinstance(value.get(key) or "", str) for key in ("path", "relative_path"))
+
+
+def _shareable_url(url):
+    """The link without query or fragment, which can hold private tokens
+    (share keys, signed CDN links). YouTube keeps its ``v=``, which names
+    the video rather than granting access."""
+    from urllib.parse import parse_qs, urlencode, urlsplit, urlunsplit
+    parts = urlsplit(str(url))
+    host = (parts.hostname or "").lower()
+    query = ""
+    if host == "youtube.com" or host.endswith(".youtube.com"):
+        video = parse_qs(parts.query).get("v")
+        query = urlencode({"v": video[0]}) if video else ""
+    return urlunsplit((parts.scheme, parts.netloc, parts.path, query, ""))
+
+
+def _drop_bad_source_details(source):
+    """Forget a title or link that is not plain text or not a web link.
+
+    Both are optional (older projects have neither), so a bad one is
+    dropped rather than refusing the whole project.
+    """
+    if not isinstance(source.get("title"), str):
+        source.pop("title", None)
+    url = source.get("url")
+    if not (isinstance(url, str)
+            and url.lower().startswith(("https://", "http://"))):
+        source.pop("url", None)
+
+
+def is_network_path(value):
+    """True for a UNC path (``\\\\server\\share``) or a ``\\\\?\\`` / ``\\\\.\\`` path.
+
+    Windows signs in to a remote share as soon as such a path is opened
+    or even checked for existence, so paths from a project file must not
+    be of this kind. Either slash counts, as Windows accepts both.
+    """
+    text = str(value or "").replace("/", "\\")
+    # Two leading separators (UNC, \\?\, \\.\), or the NT prefix \??\,
+    # which Win32 hands to the kernel as is: \??\UNC\host is a share too.
+    return text.startswith("\\\\") or text.startswith("\\??\\")
+
+
+def _network_host(value):
+    """The server a network path names (lower case), ``""`` for a device
+    path such as ``\\\\?\\C:\\``, or ``None`` for a local path."""
+    if not is_network_path(value):
+        return None
+    parts = [p for p in str(value).replace("/", "\\").split("\\") if p]
+    if parts and parts[0] in ("?", ".", "??"):
+        parts = parts[2:] if len(parts) > 1 and parts[1].upper() == "UNC" else []
+    return parts[0].lower() if parts else ""
+
+
+def _reject_network_paths(data, linked, project_file):
+    """Refuse a project that would make Windows contact another server.
+
+    Paths on the server the project file itself was opened from are
+    allowed: that share is already in use, and a project kept on a NAS
+    beside its videos must still open. The app's own autosave is trusted.
+    """
+    options = (data.get("export") or {}).get("options")
+    if isinstance(options, dict):
+        # Nothing reads it since loading stopped setting the export folder;
+        # projects from 1.9.2 and earlier still carry it.
+        options.pop("output_folder", None)
+    if is_autosave(project_file):
+        return
+    home = _network_host(project_file) or None
+
+    def foreign(value):
+        host = _network_host(value)
+        return host is not None and host != home
+
+    entries = [("source", data["source"])]
+    for image in data["editor"].get("images", []):
+        entries.append(("image", {"path": image.get("path")}))
+        if isinstance(image.get("source"), dict):
+            entries.append(("image", image["source"]))
+    for what, entry in entries:
+        if any(foreign(entry.get(key)) for key in ("path", "relative_path")):
+            raise ProjectFileError(f"Project {what} path points to a network share")
+    if foreign(linked):
+        raise ProjectFileError("Project link points to a network share")
 
 
 def _resolve_portable_path(value, project_files):

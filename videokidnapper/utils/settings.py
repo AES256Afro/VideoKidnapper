@@ -9,6 +9,7 @@ app over preferences.
 
 import json
 import os
+import sys
 import tempfile
 import threading
 import time
@@ -73,7 +74,7 @@ _DEFAULTS = {
     # behavior (bayer dither, full-frame palette stats, loop forever).
     "gif_dither":     "bayer",   # see filters.GIF_DITHER_PARAMS
     "gif_stats_mode": "full",    # "full" | "diff"
-    "gif_loop":       0,         # 0 forever, -1 once, N>0 extra loops
+    "gif_loop":       0,         # 0 forever, -1 once, N>0 plays N times (see editor_options.gif_loop_flag)
     # How aspect-ratio presets reshape the frame: "crop" center-crops
     # (the historical behavior), "blur" fits the frame over a blurred
     # copy of itself (the Shorts / Reels fill look).
@@ -153,6 +154,18 @@ def _migrate(data):
 
 
 def _read():
+    data = _read_for_update()
+    return {} if data is None else data
+
+
+def _read_for_update():
+    """The stored settings, or None when the file exists but cannot be read.
+
+    A missing file and a damaged one both read as ``{}``: writing over
+    them loses nothing. A file that is there but locked or unreadable
+    still holds every setting, so writers must not replace it with
+    ``{}`` plus one key.
+    """
     if not _SETTINGS_PATH.exists():
         return {}
     for delay in (*_RETRY_DELAYS, None):
@@ -161,16 +174,34 @@ def _read():
                 data = json.load(fh)
         except PermissionError:
             if delay is None:
-                return {}
+                return None
             time.sleep(delay)
             continue
-        except (OSError, ValueError, TypeError):
+        except FileNotFoundError:
+            return {}
+        except OSError:
+            return None
+        except (ValueError, TypeError):
             # ValueError covers bad JSON and a file that is not UTF-8.
             return {}
         if not isinstance(data, dict):
             return {}
         return _drop_mistyped(_migrate(data))
-    return {}
+    return None
+
+
+_skipped_write_reported = False
+
+
+def _load_for_write():
+    """``_read_for_update`` for the writers, reporting a skipped write once."""
+    global _skipped_write_reported
+    data = _read_for_update()
+    if data is None and not _skipped_write_reported:
+        _skipped_write_reported = True
+        print(f"Settings file {_SETTINGS_PATH} could not be read; "
+              "changes this session are not saved to it.")
+    return data
 
 
 def _drop_mistyped(data):
@@ -196,6 +227,9 @@ def _drop_mistyped(data):
         if not ok:
             del data[key]
     return data
+
+
+_write_failure_reported = False
 
 
 def _write(data):
@@ -226,8 +260,15 @@ def _write(data):
                 os.unlink(tmp_path)
             except OSError:
                 pass
-    except OSError:
-        pass
+            raise
+    except OSError as exc:
+        # Once per run: otherwise every change and history entry vanished
+        # without a trace when the folder was read-only or locked.
+        global _write_failure_reported
+        if not _write_failure_reported:
+            _write_failure_reported = True
+            print(f"Settings could not be saved to {_SETTINGS_PATH}: {exc}",
+                  file=sys.stderr)
 
 
 def _replace_with_retry(source, target):
@@ -258,7 +299,9 @@ def get(key: str, default: "Any" = None) -> "Any":
 
 def set(key: str, value: "Any") -> None:   # noqa: A001 — deliberate shadow of builtin
     with _WRITE_LOCK:
-        data = _read()
+        data = _load_for_write()
+        if data is None:
+            return
         data[key] = value
         data["_version"] = _CURRENT_SCHEMA
         _write(data)
@@ -266,7 +309,9 @@ def set(key: str, value: "Any") -> None:   # noqa: A001 — deliberate shadow of
 
 def update(mapping):
     with _WRITE_LOCK:
-        data = _read()
+        data = _load_for_write()
+        if data is None:
+            return
         data.update(mapping)
         data["_version"] = _CURRENT_SCHEMA
         _write(data)
@@ -288,7 +333,9 @@ def add_recent_project(path, limit=8):
     """Put a project first, remove duplicates, and cap the recent list."""
     normalized = str(Path(path).expanduser().resolve())
     with _WRITE_LOCK:
-        data = _read()
+        data = _load_for_write()
+        if data is None:
+            return
         recent = [
             item for item in list(data.get("recent_projects") or [])
             if str(item).lower() != normalized.lower()
@@ -325,7 +372,9 @@ def add_history_entry(entry):
     the other's history entry).
     """
     with _WRITE_LOCK:
-        data = _read()
+        data = _load_for_write()
+        if data is None:
+            return
         history = list(data.get("history") or [])
         history.insert(0, entry)
         del history[_HISTORY_MAX:]

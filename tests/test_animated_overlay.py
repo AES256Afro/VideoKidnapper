@@ -121,17 +121,19 @@ def test_animated_webp_is_flagged_for_transcode(stickers):
     assert media.needs_transcode is True
 
 
-def test_unreadable_file_degrades_to_still(tmp_path):
-    """A corrupt or missing overlay must not raise — the encoder should
-    still build a command and let ffmpeg report the real problem."""
+def test_unreadable_file_is_marked_unreadable(tmp_path):
+    """Probing a corrupt or missing overlay does not raise; it marks the
+    file unreadable so the export can refuse it by name. Handed to ffmpeg
+    as a still, an undecodable image made it retry forever."""
     bogus = tmp_path / "not-an-image.gif"
     bogus.write_bytes(b"definitely not a gif")
     media = probe_overlay(bogus)
     assert media.is_animated is False
-    assert media.input_args() == ["-loop", "1"]
+    assert media.readable is False
 
     missing = probe_overlay(tmp_path / "nope.png")
     assert missing.is_animated is False
+    assert missing.readable is False
 
 
 # --------------------------------------------------------------------------

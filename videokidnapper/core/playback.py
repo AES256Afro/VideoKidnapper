@@ -385,11 +385,11 @@ class AudioVideoPlayer:
             cmd = [
                 self.ffmpeg_path, "-hide_banner", "-nostdin",
                 "-loglevel", "error",
-                "-ss", str(max(0.0, float(start))),
+                "-ss", f"{max(0.0, float(start)):.6f}",
                 "-i", self.video_path,
             ]
             if end is not None:
-                cmd += ["-t", str(max(0.01, float(end) - float(start)))]
+                cmd += ["-t", f"{max(0.01, float(end) - float(start)):.6f}"]
             cmd += [
                 "-vn",
                 "-f", "s16le",
@@ -499,10 +499,10 @@ class AudioVideoPlayer:
             except Exception:
                 return
 
-            input_params = ["-ss", str(max(0.0, float(start)))]
+            input_params = ["-ss", f"{max(0.0, float(start)):.6f}"]
             output_params = []
             if end is not None:
-                output_params += ["-t", str(max(0.01, float(end) - float(start)))]
+                output_params += ["-t", f"{max(0.01, float(end) - float(start)):.6f}"]
             # Same colour chain as the export and the still preview, so HDR
             # footage plays back with the colours it will export with.
             try:

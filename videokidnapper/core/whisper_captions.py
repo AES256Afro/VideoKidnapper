@@ -64,6 +64,13 @@ def missing_message():
     return "This needs faster-whisper. Install it with:  pip install faster-whisper"
 
 
+def _remove(path):
+    try:
+        path.unlink(missing_ok=True)
+    except OSError:
+        pass
+
+
 def extract_audio_segment(video_path, start=None, end=None, ffmpeg=None):
     """Extract mono 16 kHz WAV audio for the given time window.
 
@@ -75,12 +82,12 @@ def extract_audio_segment(video_path, start=None, end=None, ffmpeg=None):
     wav_path = _mkstemp_path(".wav")
     cmd = [ffmpeg, "-hide_banner", "-loglevel", "error", "-y"]
     if start is not None:
-        cmd += ["-ss", str(max(0.0, float(start)))]
+        cmd += ["-ss", f"{max(0.0, float(start)):.6f}"]
     cmd += ["-i", str(video_path)]
     if end is not None and start is not None:
-        cmd += ["-t", str(max(0.01, float(end) - float(start)))]
+        cmd += ["-t", f"{max(0.01, float(end) - float(start)):.6f}"]
     elif end is not None:
-        cmd += ["-t", str(max(0.01, float(end)))]
+        cmd += ["-t", f"{max(0.01, float(end)):.6f}"]
     cmd += [
         "-vn",                  # drop video
         "-ac", "1",             # mono
@@ -88,9 +95,16 @@ def extract_audio_segment(video_path, start=None, end=None, ffmpeg=None):
         "-acodec", "pcm_s16le", # signed 16-bit little-endian
         str(wav_path),
     ]
-    result = subprocess.run(
-        cmd, capture_output=True, timeout=300, **_run_kwargs())
+    try:
+        result = subprocess.run(
+            cmd, capture_output=True, timeout=300, **_run_kwargs())
+    except BaseException:
+        # Timed out, or ffmpeg could not start: the caller never gets the
+        # path, so the file is ours to remove.
+        _remove(wav_path)
+        raise
     if result.returncode != 0 or not wav_path.exists():
+        _remove(wav_path)
         raise RuntimeError(
             "ffmpeg failed to extract audio for transcription: "
             + (result.stderr.decode("utf-8", errors="replace")[-200:] or "(no stderr)")

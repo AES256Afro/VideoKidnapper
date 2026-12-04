@@ -25,7 +25,7 @@ import customtkinter as ctk
 from videokidnapper.ui import theme as T
 from videokidnapper.ui.studio import controls as C
 from videokidnapper.ui.studio.chrome import Page
-from videokidnapper.ui.theme import button
+from videokidnapper.ui.theme import button, set_enabled
 from videokidnapper.utils import prereq_check
 
 
@@ -234,7 +234,7 @@ class SetupPage(Page):
             top_row, "↻  Relaunch to apply", variant="success",
             width=160, command=self._relaunch,
         )
-        self.relaunch_btn.configure(state="disabled")
+        set_enabled(self.relaunch_btn, False)
         self.relaunch_btn.pack(side="right")
         # Fallback for users who'd rather use winget/brew/apt themselves.
         self.terminal_btn = button(
@@ -422,7 +422,7 @@ class SetupPage(Page):
         """Reflect whether every enabled checkbox is currently checked."""
         self._update_plan()
         if not self._installing:
-            self.install_btn.configure(state="normal" if self._chosen() else "disabled")
+            set_enabled(self.install_btn, bool(self._chosen()))
         togglable = [k for k, row in self._rows.items()
                      if str(row["checkbox"].cget("state")) == "normal"]
         if not togglable:
@@ -448,7 +448,8 @@ class SetupPage(Page):
             return
 
         self._installing = True
-        self.install_btn.configure(state="disabled", text="Installing...")
+        self.install_btn.configure(text="Installing...")
+        set_enabled(self.install_btn, False)
         self.progress.set(0)
         self._console_write(
             "── Installing: " + prereq_check.describe_install_plan(chosen))
@@ -492,7 +493,7 @@ class SetupPage(Page):
         if installed:
             # Anything newly installed needs a restart to be picked up:
             # make the relaunch button the obvious next step.
-            self.relaunch_btn.configure(state="normal")
+            set_enabled(self.relaunch_btn, True)
             self.relaunch_btn.focus_set()
 
     # ------------------------------------------------------------------

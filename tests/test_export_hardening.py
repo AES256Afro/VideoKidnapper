@@ -52,8 +52,8 @@ _INFO = {"width": 1920, "height": 1080}
 
 def test_manual_crop_overrides_the_aspect_box():
     options = {"crop": {"x": 0, "y": 0, "w": 800, "h": 800}, "aspect_preset": "9:16"}
-    # Width-only: the 1:1 crop stays 1:1 instead of being forced to 9:16.
-    assert _build_final_scale("Medium", _INFO, options) == "scale=720:-2"
+    # Short side only: the 1:1 crop stays 1:1 instead of being forced to 9:16.
+    assert _build_final_scale("Medium", _INFO, options) == "scale=-2:720"
 
 
 def test_aspect_box_without_a_manual_crop():

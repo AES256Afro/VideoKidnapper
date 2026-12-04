@@ -159,7 +159,7 @@ def test_find_ffmpeg_frozen_checks_next_to_executable(tmp_path, monkeypatch):
 
     monkeypatch.setattr(sys, "frozen", True, raising=False)
     monkeypatch.setattr(sys, "executable", str(tmp_path / "VideoKidnapper.exe"))
-    with patch.object(ffmpeg_check.shutil, "which", return_value=None):
+    with patch.object(ffmpeg_check, "_which_on_path", return_value=None):
         found = ffmpeg_check.find_ffmpeg()
     assert found == bundled
 
@@ -169,7 +169,7 @@ def test_find_ffmpeg_none_when_absent(tmp_path, monkeypatch):
 
     monkeypatch.setattr(sys, "frozen", True, raising=False)
     monkeypatch.setattr(sys, "executable", str(tmp_path / "VideoKidnapper.exe"))
-    with patch.object(ffmpeg_check.shutil, "which", return_value=None):
+    with patch.object(ffmpeg_check, "_which_on_path", return_value=None):
         # No bundled copy in tmp_path and (crucially) no PATH hit: the
         # repo-relative fallback may exist on dev machines, so only
         # assert the *type* contract — Path or None, never a crash.
@@ -181,8 +181,42 @@ def test_find_ffmpeg_prefers_path(monkeypatch):
     from pathlib import Path
     from videokidnapper.utils import ffmpeg_check
 
-    with patch.object(ffmpeg_check.shutil, "which", return_value="/usr/bin/ffmpeg"):
+    with patch.object(ffmpeg_check, "_which_on_path",
+                      return_value=Path("/usr/bin/ffmpeg")):
         assert ffmpeg_check.find_ffmpeg() == Path("/usr/bin/ffmpeg")
+
+
+def _stub_binary(folder):
+    import os
+    exe = folder / ("ffmpeg.exe" if os.name == "nt" else "ffmpeg")
+    folder.mkdir(parents=True, exist_ok=True)
+    exe.write_bytes(b"stub")
+    exe.chmod(0o755)
+    return exe
+
+
+def test_path_lookup_skips_the_current_folder(tmp_path, monkeypatch):
+    """A planted ffmpeg in the working folder is never picked up."""
+    from videokidnapper.utils import ffmpeg_check
+
+    _stub_binary(tmp_path / "cwd")
+    monkeypatch.chdir(tmp_path / "cwd")
+    monkeypatch.setenv("PATH", ".")
+    assert ffmpeg_check._which_on_path("ffmpeg") is None
+    real = _stub_binary(tmp_path / "bin")
+    monkeypatch.setenv("PATH", f".{__import__('os').pathsep}{tmp_path / 'bin'}")
+    assert ffmpeg_check._which_on_path("ffmpeg") == real
+
+
+def test_frozen_build_prefers_its_own_ffmpeg(tmp_path, monkeypatch):
+    from videokidnapper.utils import ffmpeg_check
+
+    bundled = _stub_binary(tmp_path / "app" / "assets" / "ffmpeg" / "bin")
+    _stub_binary(tmp_path / "bin")
+    monkeypatch.setenv("PATH", str(tmp_path / "bin"))
+    monkeypatch.setattr(sys, "frozen", True, raising=False)
+    monkeypatch.setattr(sys, "executable", str(tmp_path / "app" / "VideoKidnapper.exe"))
+    assert ffmpeg_check.find_ffmpeg() == bundled
 
 
 def test_describe_install_plan():

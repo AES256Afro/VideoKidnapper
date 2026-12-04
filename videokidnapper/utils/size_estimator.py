@@ -1,27 +1,24 @@
 # SPDX-FileCopyrightText: 2026 AES256Afro <https://github.com/AES256Afro>
 # SPDX-License-Identifier: Apache-2.0
-"""Rough output-size estimates shown next to the Export button.
+"""Rough output-size estimates, from the frame size and rate alone.
 
-These are approximations — real compression varies with content. We label
-the number as "~" in the UI and err slightly high so users aren't
-surprised.
+The Export page replaces these with a measured size once a short sample
+has been encoded (``core.size_probe``); Batch and History use them as
+they are. Real files vary about two times either way with the picture,
+so the constants below are fitted to the middle of real footage.
 """
 
 from typing import Tuple
 
-from videokidnapper.config import PRESETS
+from videokidnapper.config import PRESETS, export_fps, fit_short_side
 
 
 def _scaled_resolution(
     preset_name: str, input_width: int, input_height: int,
 ) -> Tuple[int, int]:
     """Return ``(w, h)`` after preset scaling, preserving aspect ratio."""
-    preset = PRESETS[preset_name]
-    target_w = preset["width"]
-    if target_w is None or input_width <= target_w:
-        return input_width, input_height
-    scale = target_w / input_width
-    return target_w, max(1, int(input_height * scale))
+    return fit_short_side(input_width, input_height,
+                          PRESETS[preset_name]["short_side"])
 
 
 def estimate_gif_bytes(
@@ -30,26 +27,29 @@ def estimate_gif_bytes(
 ) -> int:
     preset = PRESETS[preset_name]
     w, h = _scaled_resolution(preset_name, input_width, input_height)
-    fps = preset["fps"]
-    colors = preset["gif_colors"]
+    fps = preset["gif_fps"]
     frames = duration_s * fps
-    # Empirical constant: bayer-dithered indexed GIF frames run about 0.22
-    # bytes/pixel at 256 colors, scaled linearly down for smaller palettes.
-    per_frame = w * h * 0.22 * (colors / 256)
+    # Bayer-dithered frames of real footage (phone, screen, social clips,
+    # 2026-12-03) ran 0.10 to 0.27 bytes per pixel, about the same at 64
+    # and 128 colours: the dither noise, not the palette, sets the size.
+    per_frame = w * h * 0.13
     return int(frames * per_frame)
 
 
 def estimate_mp4_bytes(
     duration_s: float, preset_name: str,
-    input_width: int, input_height: int,
+    input_width: int, input_height: int, source_fps: object = None,
 ) -> int:
     preset = PRESETS[preset_name]
     w, h = _scaled_resolution(preset_name, input_width, input_height)
-    fps = preset["fps"]
+    # The rate the export uses; the cap alone doubled a 30 fps clip's
+    # estimate at High and set off the Discord warning for nothing.
+    fps = export_fps(preset_name, source_fps)
     crf = preset["video_crf"]
-    # Rough CRF-to-bitrate-per-pixel curve tuned against libx264 defaults.
-    # Lower CRF = higher quality = bigger file.
-    bits_per_pixel = 0.18 * (2 ** ((23 - crf) / 6))
+    # Bits per pixel halve for every 6 CRF steps. The constant is the
+    # median of real footage through libx264 and VideoToolbox
+    # (2026-12-03); the old 0.18 came out about three times too big.
+    bits_per_pixel = 0.06 * (2 ** ((23 - crf) / 6))
     bitrate_bps = w * h * fps * bits_per_pixel
     audio_bps = 128_000  # AAC 128k
     return int((bitrate_bps + audio_bps) * duration_s / 8)
@@ -62,7 +62,7 @@ def estimate_mp3_bytes(duration_s: float) -> int:
 def estimate_bytes(
     duration_s: float, preset_name: str, fmt: str,
     input_width: int, input_height: int,
-    audio_only: bool = False,
+    audio_only: bool = False, source_fps: object = None,
 ) -> int:
     if duration_s <= 0:
         return 0
@@ -70,7 +70,8 @@ def estimate_bytes(
         return estimate_mp3_bytes(duration_s)
     if fmt.upper() == "GIF":
         return estimate_gif_bytes(duration_s, preset_name, input_width, input_height)
-    return estimate_mp4_bytes(duration_s, preset_name, input_width, input_height)
+    return estimate_mp4_bytes(duration_s, preset_name, input_width, input_height,
+                              source_fps)
 
 
 def human_bytes(n: int) -> str:

@@ -195,7 +195,7 @@ def test_hdr_is_normalised_after_geometry_before_text():
 
 def test_standard_sources_get_no_extra_colour_filter():
     tagged = dict(HD, color_space="bt709", color_range="tv", pix_fmt="yuv420p")
-    assert _assemble_video_filters("Medium", tagged, [], {}) == ["scale=720:-2"]
+    assert _assemble_video_filters("Medium", tagged, [], {}) == ["scale=-2:720"]
 
 
 # ---------------------------------------------------------------------------
@@ -258,9 +258,9 @@ def test_sticker_keeps_its_size_relative_to_the_frame(black_landscape, tmp_path)
                        "start": 0, "end": 99}],
         options={"hw_encoder": "off"})
     assert out
-    frame = _frame(out, 480, 270)
+    frame = _frame(out, 854, 480)
     cols = (frame > 128).any(axis=0).nonzero()[0]
-    width_share = (cols.max() - cols.min() + 1) / 480
+    width_share = (cols.max() - cols.min() + 1) / 854
     assert width_share == pytest.approx(400 / 1920, abs=0.02)
 
 

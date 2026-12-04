@@ -1,8 +1,9 @@
 # Python 3.9+ (tested on 3.11–3.14). customtkinter 5.2 works with all three.
 customtkinter>=5.2.0,<7.0
-Pillow>=10.0.0,<13.0
+Pillow>=13.0.0; python_version >= "3.11"
+Pillow>=10.0.0,<13.0; python_version < "3.11"
 mss>=9.0.0,<11.0
-yt-dlp>=2024.0.0
+yt-dlp>=2024.07.01
 certifi>=2026.10.18
 
 # Optional — enables drag-and-drop on the preview canvas. App degrades

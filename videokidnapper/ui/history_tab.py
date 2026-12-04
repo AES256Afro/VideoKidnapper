@@ -9,7 +9,6 @@ UI; files that were moved or deleted are shown greyed out.
 """
 
 import os
-import subprocess
 import threading
 from datetime import date, datetime, timedelta
 from pathlib import Path
@@ -20,6 +19,7 @@ from videokidnapper.ui import theme as T
 from videokidnapper.ui.studio import controls as C
 from videokidnapper.ui.theme import button
 from videokidnapper.utils import settings
+from videokidnapper.utils.file_open import open_path, reveal_path
 from videokidnapper.utils.size_estimator import human_bytes
 
 _THUMB_SIZE = (96, 54)
@@ -217,27 +217,18 @@ class HistoryTab(ctk.CTkFrame):
     def _open(self, path):
         if not path or not Path(path).exists():
             return
-        if os.name == "nt":
-            os.startfile(path)  # noqa: S606 — user's own file
-        else:
-            subprocess.Popen(["xdg-open", path])
+        open_path(path)
 
     def _reveal(self, path):
         if not path:
             return
-        if os.name == "nt":
-            subprocess.Popen(["explorer", "/select,", str(path)])
-        else:
-            subprocess.Popen(["xdg-open", os.path.dirname(path)])
+        reveal_path(path)
 
     def _open_exports_folder(self):
         folder = settings.get("output_folder") or str(Path.home() / "Downloads")
         if not Path(folder).exists():
             return
-        if os.name == "nt":
-            os.startfile(folder)  # noqa: S606 — user-chosen folder
-        else:
-            subprocess.Popen(["xdg-open", folder])
+        open_path(folder)
 
     def _clear(self):
         settings.clear_history()

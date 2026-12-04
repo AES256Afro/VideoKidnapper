@@ -91,11 +91,17 @@ def test_a_dot_that_is_not_an_extension_survives():
     assert _stem_from("archive.tar.gz") == "archive.tar.gz"
 
 
-def test_a_real_path_is_reduced_to_its_stem(tmp_path):
-    """A caller passing a path instead of a title is an easy slip."""
-    real = tmp_path / "holiday clip.mov"
-    real.write_text("")
-    assert _stem_from(str(real)) == "holiday clip"
+def test_a_title_is_never_looked_up_on_disk(monkeypatch):
+    """Titles come from project files and uploaders; a check on disk
+    could reach a network share."""
+    from pathlib import Path
+
+    def refuse(*_a, **_k):
+        raise AssertionError("title looked up on disk")
+
+    monkeypatch.setattr(Path, "exists", refuse)
+    monkeypatch.setattr("os.path.exists", refuse)
+    assert _stem_from(r"\\evil\share\lure") == "evilsharelure"
 
 
 # ------------------------------------------------------------- the styles

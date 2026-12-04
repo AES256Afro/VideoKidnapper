@@ -20,11 +20,11 @@ codes).
 import subprocess
 from pathlib import Path
 
-from videokidnapper.config import PRESETS
+from videokidnapper.config import PRESETS, export_fps
 from videokidnapper.core.ffmpeg._internals import (
-    _encoder_quality_args, _get_ffmpeg, _log_ffmpeg_failure,
-    _mkstemp_path, _parse_progress, _run_kwargs, pick_video_encoder,
-    was_cancelled,
+    _encoder_preference, _encoder_quality_args, _get_ffmpeg,
+    _log_ffmpeg_failure, _mkstemp_path, _parse_progress, _run_kwargs,
+    pick_video_encoder, was_cancelled,
 )
 from videokidnapper.core.ffmpeg import color as _color
 from videokidnapper.core.ffmpeg.color import OUTPUT_COLOR_ARGS, TAG_WORKING_FILTER
@@ -54,6 +54,16 @@ def _ts(seconds):
     return f"{float(seconds):.6f}"
 
 
+def _video_rate(preset, source_fps):
+    """The MP4 frame rate: the source's own, capped by the preset.
+
+    MP4s were written at the GIF rate (15 fps at Medium), so a 30 fps
+    clip lost every other frame and looked choppy next to the preview.
+    An unknown or nonsense source rate falls back to the cap.
+    """
+    return f"{export_fps(preset, source_fps):.3f}".rstrip("0").rstrip(".")
+
+
 def _output_duration(start, end, speed):
     """How long the exported file is: the range, sped up or slowed down.
 
@@ -71,8 +81,11 @@ def _palette_pass(cmd, duration, progress_callback, cancel_event):
     It used to be a blocking ``subprocess.run`` with a 180 s timeout: Stop
     did nothing until the pass finished, and a long or high-resolution
     GIF hit the timeout and failed with a raw TimeoutExpired. Its share
-    of the progress bar is the first 30 %. A failure is left for the
-    second pass to report, as before; it fails without a palette.
+    of the progress bar is the first 30 %.
+
+    Returns ``(returncode, stderr tail)``. A failure used to be left for
+    the second pass, which then read the empty palette file and was
+    explained as a damaged video, whatever the real cause.
     """
     def progress(p):
         if progress_callback:
@@ -82,8 +95,23 @@ def _palette_pass(cmd, duration, progress_callback, cancel_event):
         cmd, stderr=subprocess.PIPE, stdout=subprocess.DEVNULL,
         text=True, encoding="utf-8", errors="replace", **_run_kwargs(),
     )
-    _parse_progress(process, duration, progress, cancel_event)
+    tail = _parse_progress(process, duration, progress, cancel_event)
     process.wait()
+    return process.returncode, tail
+
+
+def _palette_failed(cmd, palette_path, returncode, tail, cancel_event):
+    """True when the first pass left no usable palette; logs why."""
+    if was_cancelled(cancel_event):
+        return True
+    try:
+        empty = Path(palette_path).stat().st_size == 0
+    except OSError:
+        empty = True
+    if returncode == 0 and not empty:
+        return False
+    _log_ffmpeg_failure(cmd, returncode, tail)
+    return True
 
 
 def _discard(path):
@@ -92,20 +120,6 @@ def _discard(path):
         Path(path).unlink(missing_ok=True)
     except OSError:
         pass
-
-def _encoder_preference(preset_name, options):
-    """Encoder preference for an export: ``"auto"`` means speed, mostly.
-
-    Ultra is the "keep it as close to the source as possible" preset, and
-    there the hardware encoders fall short: on grainy footage macOS's
-    VideoToolbox measured SSIM 0.907 against libx264's 0.969 at the same
-    preset. So Auto picks libx264 for Ultra. An encoder the user chose
-    by name is always honoured.
-    """
-    preference = (options or {}).get("hw_encoder", "auto")
-    if preset_name == "Ultra" and preference == "auto":
-        return "off"
-    return preference
 
 
 def trim_to_video(input_path, start, end, preset_name, output_path,
@@ -207,7 +221,7 @@ def trim_to_video(input_path, start, end, preset_name, output_path,
 
     cmd += [
         "-t", _ts(out_duration),
-        "-r", str(preset["fps"]),
+        "-r", _video_rate(preset, info.get("fps")),
         "-c:v", encoder,
     ]
     cmd += _encoder_quality_args(encoder, preset["video_crf"])
@@ -368,16 +382,16 @@ def trim_to_gif(input_path, start, end, preset_name, output_path,
         finally:
             intermediate.unlink(missing_ok=True)
 
-    palette_path = _mkstemp_path(".png")
-
     if not info.get("has_video", True):
         raise NoVideoTrackError("This file has sound but no picture, so it cannot become a GIF.")
 
-    filters = [f"fps={preset['fps']}"]
-    filters.extend(_assemble_video_filters(
+    filters = _assemble_video_filters(
         preset_name, info, layers_for_range(text_layers, start, end, speed),
         options, include_scale=False,
-    ))
+    )
+    # The GIF rate is taken after the speed change. Taken before it, a
+    # 0.5x GIF kept half the frames and played at half the rate.
+    filters.append(f"fps={preset['gif_fps']}")
     # Label the frames with their real colour space before the final
     # scale, which is where ffmpeg converts to RGB for the palette.
     # Untagged video was otherwise converted with the SD matrix,
@@ -386,12 +400,18 @@ def trim_to_gif(input_path, start, end, preset_name, output_path,
     final_scale = _build_final_scale(preset_name, info, options)
     if final_scale:
         filters.append(final_scale)
+    else:
+        # No scale to do the RGB conversion: the one ffmpeg inserts for
+        # palettegen ignores the tag above, and an untagged HD source
+        # came out 3 levels brighter. Convert explicitly instead.
+        filters.append(_color.rgb_filter("bgra"))
     filter_str = ",".join(filters)
 
     palettegen = _build_palettegen_filter(
         preset["gif_colors"], options.get("gif_stats_mode", "full"))
     paletteuse = _build_paletteuse_filter(options.get("gif_dither", "bayer"))
 
+    palette_path = _mkstemp_path(".png")
     try:
         cmd1 = [
             _get_ffmpeg(), "-y",
@@ -401,49 +421,52 @@ def trim_to_gif(input_path, start, end, preset_name, output_path,
             "-vf", f"{filter_str},{palettegen}",
             str(palette_path),
         ]
-        _palette_pass(cmd1, out_duration, progress_callback, cancel_event)
-
-        if cancel_event and cancel_event.is_set():
-            return None
-
-        if progress_callback:
-            progress_callback(0.3)
-
-        cmd2 = [
-            _get_ffmpeg(), "-y",
-            "-ss", _ts(start),
-            "-i", str(input_path),
-            "-i", str(palette_path),
-            "-t", _ts(out_duration),
-            "-lavfi", f"{filter_str} [x]; [x][1:v] {paletteuse}",
-            "-loop", str(_gif_loop_flag(options.get("gif_loop", 0))),
-            str(output_path),
-        ]
-        process = subprocess.Popen(
-            cmd2, stderr=subprocess.PIPE, stdout=subprocess.DEVNULL, text=True, encoding="utf-8", errors="replace",
-            **_run_kwargs(),
-        )
-
-        def gif_progress(p):
-            if progress_callback:
-                progress_callback(0.3 + p * 0.7)
-
-        tail = _parse_progress(process, out_duration, gif_progress, cancel_event)
-        process.wait()
-        if process.returncode != 0:
-            # A user Stop kills ffmpeg (rc -9); that is not a failure
-            # worth dumping a full error report for.
-            if was_cancelled(cancel_event):
-                _discard(output_path)
+        rc, tail = _palette_pass(cmd1, out_duration, progress_callback, cancel_event)
+        if _palette_failed(cmd1, palette_path, rc, tail, cancel_event):
+            if was_cancelled(cancel_event) or not (
+                    _color.uses_tonemap(filter_str) and _color.disable_tonemap()):
                 return None
-            _log_ffmpeg_failure(cmd2, process.returncode, tail)
-            if not (_color.uses_tonemap(filter_str) and _color.disable_tonemap()):
-                _discard(output_path)
-                return None
-            # This ffmpeg's zscale rejected the HDR conversion: retry
-            # with the plain conversion (see color.disable_tonemap).
+            # zscale rejected the HDR conversion: retry below with the
+            # plain conversion, as for the second pass.
         else:
-            return output_path
+            if progress_callback:
+                progress_callback(0.3)
+
+            cmd2 = [
+                _get_ffmpeg(), "-y",
+                "-ss", _ts(start),
+                "-i", str(input_path),
+                "-i", str(palette_path),
+                "-t", _ts(out_duration),
+                "-lavfi", f"{filter_str} [x]; [x][1:v] {paletteuse}",
+                "-loop", str(_gif_loop_flag(options.get("gif_loop", 0))),
+                str(output_path),
+            ]
+            process = subprocess.Popen(
+                cmd2, stderr=subprocess.PIPE, stdout=subprocess.DEVNULL, text=True, encoding="utf-8", errors="replace",
+                **_run_kwargs(),
+            )
+
+            def gif_progress(p):
+                if progress_callback:
+                    progress_callback(0.3 + p * 0.7)
+
+            tail = _parse_progress(process, out_duration, gif_progress, cancel_event)
+            process.wait()
+            if process.returncode != 0:
+                # A user Stop kills ffmpeg (rc -9); that is not a failure
+                # worth dumping a full error report for.
+                if was_cancelled(cancel_event):
+                    _discard(output_path)
+                    return None
+                _log_ffmpeg_failure(cmd2, process.returncode, tail)
+                if not (_color.uses_tonemap(filter_str) and _color.disable_tonemap()):
+                    _discard(output_path)
+                    return None
+                # This ffmpeg's zscale rejected the HDR conversion: retry
+                # with the plain conversion (see color.disable_tonemap).
+            else:
+                return output_path
     finally:
         palette_path.unlink(missing_ok=True)
     return trim_to_gif(
@@ -482,7 +505,7 @@ def frames_to_video(frame_dir, fps, preset_name, output_path,
         _get_ffmpeg(), "-y",
         "-framerate", str(fps),
         "-i", str(frame_dir / "frame_%06d.png"),
-        "-r", str(preset["fps"]),
+        "-r", _video_rate(preset, fps),
         "-c:v", "libx264",
         "-crf", str(preset["video_crf"]),
         "-preset", "medium",
@@ -520,7 +543,7 @@ def frames_to_gif(frame_dir, fps, preset_name, output_path,
     options = options or {}
     palette_path = _mkstemp_path(".png")
 
-    filters = [f"fps={preset['fps']}"]
+    filters = [f"fps={preset['gif_fps']}"]
     scale = _build_scale_filter(preset_name)
     if scale:
         filters.append(scale)
@@ -538,9 +561,8 @@ def frames_to_gif(frame_dir, fps, preset_name, output_path,
             "-vf", f"{filter_str},{palettegen}",
             str(palette_path),
         ]
-        _palette_pass(cmd1, duration, progress_callback, cancel_event)
-
-        if cancel_event and cancel_event.is_set():
+        rc, tail = _palette_pass(cmd1, duration, progress_callback, cancel_event)
+        if _palette_failed(cmd1, palette_path, rc, tail, cancel_event):
             return None
 
         if progress_callback:

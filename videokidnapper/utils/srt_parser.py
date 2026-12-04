@@ -9,6 +9,8 @@ user can import subtitles and immediately export with them baked in.
 import re
 from pathlib import Path
 
+from videokidnapper.config import TEXT_STYLES, caption_size
+
 
 # One timestamp: hours are optional (WebVTT writes "01:02.500" for clips
 # under an hour, and so does openai-whisper's VTT output), and the
@@ -109,8 +111,16 @@ def parse_srt_file(path):
     return parse_srt(read_subtitle_text(path))
 
 
-def srt_to_text_layers(entries, style_preset="Subtitle"):
-    """Turn parsed entries into TextLayersPanel-compatible layer dicts."""
+def srt_to_text_layers(entries, style_preset="Subtitle", frame_short_side=0):
+    """Turn parsed entries into TextLayersPanel-compatible layer dicts.
+
+    Sizes follow the frame's short side by the same rule as a caption
+    typed in the editor (``config.caption_size``), so picking the style
+    again later does not change them.
+    """
+    style = TEXT_STYLES.get(style_preset, TEXT_STYLES["Subtitle"])
+    short = frame_short_side or 0
+    fontsize = caption_size(style["fontsize"], short)
     layers = []
     for e in entries:
         layers.append({
@@ -119,11 +129,11 @@ def srt_to_text_layers(entries, style_preset="Subtitle"):
             "end":       e["end"],
             "style":     style_preset,
             "font":      "Arial",
-            "fontsize":  24,
+            "fontsize":  fontsize,
             "fontcolor": "white",
             "position":  "(w-tw)/2:h-th-20",
             "box":       True,
             "boxcolor":  "black@0.6",
-            "boxborderw": 8,
+            "boxborderw": caption_size(8, short),
         })
     return layers

@@ -45,7 +45,7 @@ def _editor(video="clip.mp4", fail_on_options=False):
     """
     notes = []
     editor = SimpleNamespace(
-        video_path=video, current_project_path=None, _project_dirty=False,
+        video_path=video, source_title=None, source_url=None, current_project_path=None, _project_dirty=False,
         _recovery_pending=False, _recovery_path=None, _recovery_prompt=None,
         _restoring=False, _autosave_after_id=None,
         platform_var=_Var(), quality_var=_Var(), format_var=_Var(),

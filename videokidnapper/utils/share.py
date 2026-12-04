@@ -84,18 +84,22 @@ def build_share_url(platform, file_path):
 def copy_file_to_clipboard(file_path):
     """Put the actual FILE (not its path text) on the clipboard.
 
-    On Windows this uses PowerShell's ``Set-Clipboard -Path`` so that Ctrl+V
+    On Windows this uses PowerShell's ``Set-Clipboard`` so that Ctrl+V
     pastes the file itself in Explorer and most upload dialogs. On other
     systems we fall back to copying the path as text, which at least lets the
     user paste it into a file picker's address bar.
     """
     if os.name == "nt":
         try:
+            # The path travels in the environment, never in the command
+            # text: a quote in a file or folder name would otherwise end
+            # the string literal. -LiteralPath keeps [ and ] literal too.
             subprocess.run(
                 [
                     "powershell", "-NoProfile", "-Command",
-                    f"Set-Clipboard -Path '{file_path}'",
+                    "Set-Clipboard -LiteralPath $env:VK_SHARE_PATH",
                 ],
+                env={**os.environ, "VK_SHARE_PATH": str(file_path)},
                 timeout=5, check=False,
                 creationflags=subprocess.CREATE_NO_WINDOW,
             )

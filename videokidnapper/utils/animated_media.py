@@ -22,6 +22,7 @@ APNG             yes              yes  (``-stream_loop -1``)
 animated WebP    yes              **no** — "image data not
                                   found"; renders frozen
 still image      n/a              n/a  (``-loop 1``)
+still GIF        n/a              n/a  (``-stream_loop -1``)
 ===============  ===============  =========================
 
 Animated WebP is therefore transcoded to a temporary GIF through
@@ -71,6 +72,8 @@ class OverlayMedia:
     #: Set when the file must be converted before ffmpeg can read its
     #: animation (animated WebP).
     needs_transcode: bool = False
+    #: False when Pillow could not open or decode the file.
+    readable: bool = True
 
     def input_args(self) -> list:
         """ffmpeg input flags to place immediately before ``-i``.
@@ -79,8 +82,9 @@ class OverlayMedia:
         the image2 demuxer. ``-stream_loop -1`` restarts any input when
         it ends and works across demuxers, so it is the animated case.
         """
+        ext = os.path.splitext(self.path)[1].lower()
         if self.needs_stream_loop:
-            if os.path.splitext(self.path)[1].lower() in (".png", ".apng"):
+            if ext in (".png", ".apng"):
                 # APNG loops inside its own demuxer instead. With
                 # -stream_loop, current ffmpeg (7+/master: the build the
                 # Windows installer and AppImage ship) fails to re-read
@@ -90,6 +94,11 @@ class OverlayMedia:
                 # the file's own play count, and stickers are nearly
                 # always saved to loop forever.
                 return ["-ignore_loop", "0"]
+            return ["-stream_loop", "-1"]
+        if ext == ".gif":
+            # ffmpeg reads any .gif with its gif demuxer, which has no
+            # -loop, so a one-frame GIF failed every export with "Option
+            # loop not found." Looping the stream holds its one frame.
             return ["-stream_loop", "-1"]
         return ["-loop", "1"]
 
@@ -106,10 +115,14 @@ def probe_overlay(path) -> OverlayMedia:
         with Image.open(path_str) as im:
             n_frames = int(getattr(im, "n_frames", 1) or 1)
             animated = bool(getattr(im, "is_animated", False)) and n_frames > 1
+            if not animated:
+                # Decoded in full: a still is held with -loop 1, and
+                # ffmpeg's image2 reader retries a file it cannot decode
+                # forever, so a broken sticker hung the export.
+                im.load()
     except Exception:
-        # Corrupt, missing, or a format Pillow does not know. Treat as a
-        # still: ffmpeg will report its own error if the file is bad.
-        return OverlayMedia(path=path_str)
+        # Corrupt, missing, or a format Pillow does not know.
+        return OverlayMedia(path=path_str, readable=False)
 
     if not animated:
         return OverlayMedia(path=path_str, n_frames=n_frames)
@@ -150,17 +163,22 @@ def transcode_to_gif(media: OverlayMedia):
                     break
             if len(frames) < 2:
                 return None
+    except Exception:
+        # Fall back to the still-image path rather than failing an export.
+        return None
 
-        fd, out_path = tempfile.mkstemp(suffix="-vk-sticker.gif")
-        os.close(fd)
+    fd, out_path = tempfile.mkstemp(suffix="-vk-sticker.gif")
+    os.close(fd)
+    try:
         frames[0].save(
             out_path, save_all=True, append_images=frames[1:],
             duration=duration, loop=0, disposal=2,
         )
-        return out_path
     except Exception:
-        # Fall back to the still-image path rather than failing an export.
+        # A full temp drive, say. The half-written file used to stay.
+        cleanup_transcode(out_path)
         return None
+    return out_path
 
 
 def cleanup_transcode(path) -> None:
@@ -173,6 +191,10 @@ def cleanup_transcode(path) -> None:
         pass
 
 
+class UnreadableImageError(ValueError):
+    """A sticker file cannot be read, so the export is refused."""
+
+
 def resolve_overlay_inputs(image_layers):
     """Prepare every overlay layer for ffmpeg in one pass.
 
@@ -180,14 +202,23 @@ def resolve_overlay_inputs(image_layers):
     to ``image_layers[i]`` and carries the path ffmpeg should actually
     open (a transcoded temp file where one was needed). ``temp_paths``
     must be handed to :func:`cleanup_transcode` once the encode is done.
+
+    Raises :class:`UnreadableImageError` for a file that is not an image
+    or is damaged. Given to ffmpeg, such a file made the export run
+    forever, and once stopped, the advice blamed the video.
     """
     media_list = []
     temp_paths = []
-    for layer in image_layers or []:
+    for number, layer in enumerate(image_layers or [], start=1):
         path = (layer or {}).get("path")
         if not path:
             continue
         media = probe_overlay(path)
+        if not media.readable:
+            for temp_path in temp_paths:
+                cleanup_transcode(temp_path)
+            raise UnreadableImageError(
+                f"Image {number} can't be read: {os.path.basename(str(path))}")
         if media.needs_transcode:
             converted = transcode_to_gif(media)
             if converted:

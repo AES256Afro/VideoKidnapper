@@ -4,6 +4,7 @@
 
 import shutil
 import subprocess
+import time
 import types
 
 import pytest
@@ -203,6 +204,12 @@ def test_icon_buttons_say_what_they_do_in_the_status_bar(root):
         bar.show("Saved range 1", "success")
         btn = icons.icon_button(top, "crop", hint="Crop the picture by hand")
         btn.pack()
+        # On Windows CustomTkinter maps a new toplevel from a timer, so
+        # one update() can come before the button is on screen at all.
+        deadline = time.monotonic() + 5
+        while not btn._canvas.winfo_viewable() and time.monotonic() < deadline:
+            top.update()
+            time.sleep(0.01)
         top.update()
         btn._canvas.event_generate("<Enter>")
         assert bar._label.cget("text") == "Crop the picture by hand"

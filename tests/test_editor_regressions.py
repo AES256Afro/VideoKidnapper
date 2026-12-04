@@ -430,6 +430,57 @@ def test_export_keeps_to_the_video_it_started_with(root, editor, clip, tmp_path,
     assert notified_from and all(t is threading.main_thread() for t in notified_from)
 
 
+@pytest.mark.parametrize("outcome", ["joined", "stopped", "join_failed"])
+def test_a_joined_export_never_loses_a_finished_clip(root, editor, clip, tmp_path,
+                                                     monkeypatch, outcome):
+    """Parts of a joined export are written to a scratch folder inside the
+    export folder. Whatever finished but was not joined (Stop, a failed
+    join) ends up in the export folder, and the scratch folder goes."""
+    from videokidnapper.ui import trim_tab as tt
+
+    dialogs, encoded = [], []
+
+    def fake_trim(path, start, end, preset, output_path, **_kw):
+        shutil.copy(clip, output_path)
+        encoded.append(output_path)
+        if outcome == "stopped" and len(encoded) == 2:
+            dialogs[0].cancel_event.set()
+        return output_path
+
+    def fake_concat(parts, out, **_kw):
+        if outcome == "join_failed":
+            return None
+        shutil.copy(parts[0], out)
+        return out
+
+    monkeypatch.setattr(editor.export_progress, "begin",
+                        lambda *a, **k: dialogs.append(_Dialog()) or dialogs[-1])
+    monkeypatch.setattr(tt, "trim_to_video", fake_trim)
+    monkeypatch.setattr(tt, "concat_clips_with_transition", fake_concat)
+    monkeypatch.setattr(editor, "_notify", lambda *_a: None)
+    out = tmp_path / "out"
+    editor.format_var.set("MP4")
+    editor.options.audio_only_var.set(False)
+    editor.options.concat_var.set(True)
+    editor.options.output_folder_var.set(str(out))
+    editor.range_queue.set_ranges([(0.1, 0.4), (0.5, 0.8), (0.9, 1.2)])
+    try:
+        editor._export()
+        _run_until(root, lambda: dialogs[0].done or dialogs[0].failed)
+    finally:
+        editor.options.concat_var.set(False)
+        editor.range_queue.set_ranges([])
+
+    left = sorted(f.name for f in out.iterdir())
+    assert not [n for n in left if n.startswith(".joining-")]
+    if outcome == "joined":
+        assert len(left) == 1 and dialogs[0].done
+    elif outcome == "stopped":
+        assert len(left) == 2 and dialogs[0].failed == "Cancelled"
+    else:
+        assert len(left) == len(encoded) >= 3
+
+
 def test_captions_for_another_video_are_dropped(editor):
     """Transcription finishing after another video was opened added the
     old video's captions to the new one."""
@@ -460,3 +511,42 @@ def test_shortcuts_wait_while_a_dialog_holds_the_grab():
     fake.grab_current = lambda: None
     assert App._shortcut(fake, E(widget=None), "keyboard_open") == "break"
     assert opened == [True]
+
+
+def test_parts_stranded_by_a_crashed_join_are_brought_out(root, editor, clip, tmp_path,
+                                                         monkeypatch):
+    """A forced quit mid-join leaves parts in a hidden .joining-* folder;
+    the next joined export moves them into the export folder."""
+    from videokidnapper.ui import trim_tab as tt
+
+    out = tmp_path / "out"
+    stranded = out / ".joining-old"
+    stranded.mkdir(parents=True)
+    shutil.copy(clip, stranded / "Cat video.mp4")
+    dialogs = []
+
+    def fake_trim(path, start, end, preset, output_path, **_kw):
+        shutil.copy(clip, output_path)
+        return output_path
+
+    monkeypatch.setattr(editor.export_progress, "begin",
+                        lambda *a, **k: dialogs.append(_Dialog()) or dialogs[-1])
+    monkeypatch.setattr(tt, "trim_to_video", fake_trim)
+    monkeypatch.setattr(tt, "concat_clips_with_transition",
+                        lambda parts, out_path, **_kw: shutil.copy(parts[0], out_path) and out_path)
+    monkeypatch.setattr(editor, "_notify", lambda *_a: None)
+    editor.format_var.set("MP4")
+    editor.options.audio_only_var.set(False)
+    editor.options.concat_var.set(True)
+    editor.options.output_folder_var.set(str(out))
+    editor.range_queue.set_ranges([(0.1, 0.4), (0.5, 0.8)])
+    try:
+        editor._export()
+        _run_until(root, lambda: dialogs[0].done or dialogs[0].failed)
+    finally:
+        editor.options.concat_var.set(False)
+        editor.range_queue.set_ranges([])
+
+    names = sorted(f.name for f in out.iterdir())
+    assert not stranded.exists()
+    assert "Cat video.mp4" in names
