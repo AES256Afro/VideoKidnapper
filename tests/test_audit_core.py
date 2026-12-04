@@ -124,6 +124,8 @@ def _save_and_load(project_files, document, tmp_path):
     r"\\?\UNC\server\share\clip.mp4",
     r"\\?\C:\clip.mp4",
     r"\\.\pipe\x",
+    r"\??\UNC\server\share\clip.mp4",
+    "/??/UNC/server/share/clip.mp4",
 ])
 @pytest.mark.parametrize("where", [
     "source.path", "source.relative_path", "image.path", "image.source", "linked",
@@ -502,3 +504,24 @@ def test_imported_captions_scale_with_the_frame(height, size):
     entries = [{"text": "hi", "start": 0.0, "end": 1.0}]
     kwargs = {} if height is None else {"frame_height": height}
     assert srt_to_text_layers(entries, **kwargs)[0]["fontsize"] == size
+
+
+def test_a_shared_project_keeps_the_link_but_not_its_tokens(tmp_path):
+    from videokidnapper.utils import project_files
+    video = tmp_path / "clip.mp4"
+    video.write_bytes(b"x")
+    for url, kept in [
+        ("https://www.youtube.com/watch?v=abc&si=tok#t=5", "https://www.youtube.com/watch?v=abc"),
+        ("https://www.dropbox.com/s/x/a.mp4?rlkey=secret&dl=0", "https://www.dropbox.com/s/x/a.mp4"),
+    ]:
+        doc = project_files.build_document(video, {}, {}, source_url=url)
+        assert doc["source"]["url"] == kept
+
+
+@pytest.mark.parametrize("name", [r"\\evil\share\f", "/etc/passwd", "C:\\x", r"\??\UNC\e\f"])
+def test_a_caption_font_name_is_never_a_path(tmp_path, name):
+    pytest.importorskip("customtkinter")
+    from videokidnapper.ui.text_layers import _find_font_path
+    (tmp_path / "arial.ttf").write_bytes(b"x")
+    found = _find_font_path(name, fonts_dir=str(tmp_path))
+    assert Path(found).parent == tmp_path

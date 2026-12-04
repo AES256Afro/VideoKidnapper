@@ -127,3 +127,25 @@ def test_seek_times_never_use_exponent_notation():
     from videokidnapper.core import playback, whisper_captions
     for module in (playback, whisper_captions):
         assert "str(max(" not in inspect.getsource(module)
+
+
+def test_a_project_source_that_is_not_a_video_is_refused(tmp_path, monkeypatch):
+    from videokidnapper.utils import project_files
+
+    lure = tmp_path / "lure.hta"
+    lure.write_bytes(b"x")
+    monkeypatch.setattr(project_files, "load_document",
+                        lambda path: {"resolved_source": str(lure)})
+    notes = []
+    ed = E(_notify=lambda message, level="info": notes.append(level))
+    assert TrimTab.open_project(ed, tmp_path / "p.vidkid") is False
+    assert notes == ["error"]
+
+
+def test_the_system_player_never_gets_a_non_video(monkeypatch):
+    from videokidnapper.ui import trim_tab
+    opened = []
+    monkeypatch.setattr(trim_tab, "open_path", opened.append)
+    TrimTab._play_in_system(E(video_path="/x/lure.hta"))
+    TrimTab._play_in_system(E(video_path="/x/clip.mp4"))
+    assert opened == ["/x/clip.mp4"]

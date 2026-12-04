@@ -1332,7 +1332,8 @@ class TrimTab(ctk.CTkFrame):
 
     # ------------------------------------------------------------------
     def _play_in_system(self):
-        if self.video_path:
+        if (self.video_path and Path(self.video_path).suffix.lower()
+                in SUPPORTED_VIDEO_EXTENSIONS):
             open_path(self.video_path)
 
     def _set_crop_ui(self, on):
@@ -2087,6 +2088,12 @@ class TrimTab(ctk.CTkFrame):
                 self._notify("Project source video was not found", "warn")
                 return False
             source = Path(replacement)
+        if source.suffix.lower() not in SUPPORTED_VIDEO_EXTENSIONS:
+            # The same rule as a dropped file: a project must not load
+            # something that the system player would run as a program.
+            self._notify(f"The project's source is not a video file: {source.name}",
+                         "error")
+            return False
 
         if recovery:
             return self._apply_project(path, document, source, recovery=True)

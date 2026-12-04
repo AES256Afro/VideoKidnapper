@@ -172,6 +172,11 @@ def _find_font_path(font_name, bold=False, italic=False, fonts_dir=None):
     ``fonts_dir`` overrides the platform search path — the tests use it
     to exercise resolution against a temp directory.
     """
+    # A family name, never a path: a font name from a project file could
+    # otherwise point the lookup at any file, a network share included.
+    if (not isinstance(font_name, str) or any(c in font_name for c in "/\\:")
+            or os.path.isabs(font_name)):
+        font_name = "Arial"
     if fonts_dir is None:
         # The installed font that really has this family name, when the
         # index knows it; the guesses below cover the rest.

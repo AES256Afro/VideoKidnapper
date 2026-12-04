@@ -10,7 +10,6 @@ from the source video's title by default, and the style is a setting.
 Adding a style means adding one entry to :data:`NAMING_STYLES`; the
 settings value, the dropdown, and the generator all read from it.
 """
-import os
 import re
 import unicodedata
 from datetime import datetime
@@ -122,15 +121,9 @@ def _stem_from(source_name: Optional[str]) -> str:
     """
     if not source_name:
         return ""
+    # A title, never looked up on disk: titles come from project files and
+    # uploaders, and checking one as a path could reach a network share.
     raw = str(source_name)
-    # Callers are expected to pass a title, but a real path is an easy
-    # slip and mangles badly under the sanitize-first rule above. If it
-    # actually points at a file, take its stem before cleaning.
-    try:
-        if os.sep in raw and Path(raw).exists():
-            raw = Path(raw).stem
-    except (OSError, ValueError):
-        pass
     cleaned = sanitize_filename_component(raw)
     head, dot, tail = cleaned.rpartition(".")
     if dot and head and tail.lower() in _MEDIA_EXTS:
