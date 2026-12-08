@@ -4,6 +4,15 @@ All notable changes to this project are documented here. The format is based on 
 
 ## [Unreleased]
 
+### Added
+- **Homebrew cask.** `brew tap aes256afro/tap`, `brew trust --cask aes256afro/tap/videokidnapper`, `brew install --cask videokidnapper` installs the notarized DMG for your Mac. The cask follows new releases on its own.
+
+### Fixed
+- The macOS app reports its real version in Finder's Get Info; it said 0.0.0.
+
+### Removed
+- The unused Homebrew formula in `packaging/homebrew/`, replaced by the cask.
+
 ## [1.9.3] - 2026-12-03
 
 > **Exports now match the preview.** Quality means the frame's short side (720p, 1080p), MP4s keep the source frame rate, and the size shown before you export is measured from a sample of your clip. Plus about 85 fixes from a full audit of the app.
