@@ -53,12 +53,20 @@ Free and open source (Apache-2.0). Windows, macOS and Linux.
 |---|---|---|---|
 | Windows 10 and 11 | **[Microsoft Store](https://apps.microsoft.com/detail/9N4BMTK8Q7KG)** | Included | Through the Store |
 | Windows 10 and 11 | `VideoKidnapper-Setup-<version>.exe` (installer) or `VideoKidnapper.exe` (portable) from the [latest release](https://github.com/AES256Afro/VideoKidnapper/releases/latest), or `winget install AES256Afro.VideoKidnapper` | Downloaded on first start, after you approve it, and checked against its published SHA-256 | In the app: **Restart to update** |
-| macOS 11 or later | `VideoKidnapper-<version>-macos-arm64.dmg` (Apple Silicon) or `-macos-x86_64.dmg` (Intel) from the [releases page](https://github.com/AES256Afro/VideoKidnapper/releases). Signed and notarized by Apple. | Included | The app links to the new release |
+| macOS 11 or later | `VideoKidnapper-<version>-macos-arm64.dmg` (Apple Silicon) or `-macos-x86_64.dmg` (Intel) from the [latest release](https://github.com/AES256Afro/VideoKidnapper/releases/latest), or Homebrew (below). Signed and notarized by Apple. | Included | Homebrew: `brew upgrade --cask videokidnapper`. DMG: the app links to the new release |
 | Linux (glibc 2.35 or later: Ubuntu 22.04, Debian 12, Fedora 36, Bazzite, SteamOS 3 and newer) | `VideoKidnapper-x86_64.AppImage` from the [latest release](https://github.com/AES256Afro/VideoKidnapper/releases/latest) | Included | The app links to the new release |
 | Ubuntu and Debian | The APT repository below, or the `.deb` from the latest release | Your distribution's `ffmpeg` package | `sudo apt upgrade` |
 | Anything with Python 3.9 or later | `pip install videokidnapper` | Install it yourself, or use the app's Setup page (Windows and macOS) | `pip install -U videokidnapper` |
 
-The 1.9.3 release has no Mac build yet. Until it does, the newest `.dmg` is on the [1.9.2 release](https://github.com/AES256Afro/VideoKidnapper/releases/tag/v1.9.2).
+**Homebrew** (macOS). The [cask](https://github.com/AES256Afro/homebrew-tap) picks the build for your Mac and follows new releases:
+
+```bash
+brew tap aes256afro/tap
+brew trust --cask aes256afro/tap/videokidnapper
+brew install --cask videokidnapper
+```
+
+Homebrew loads casks from other taps only once you trust them, hence the middle line.
 
 **AppImage:**
 

@@ -187,10 +187,10 @@ yt-dlp has no native timeout knob for `extract_info`. A stalled CDN (dead server
 |---|---|---|---|
 | **PyPI** | `.github/workflows/release.yml` on tag push | sdist + wheel | automated (OIDC) |
 | **GitHub Release** | release.yml + installer.yml on tag push | sdist, wheel, `VideoKidnapper.exe`, `VideoKidnapper-Setup-X.Y.Z.exe` | automated |
-| **Homebrew tap** | manual, post-release | `AES256Afro/homebrew-videokidnapper` formula | manual |
+| **Homebrew cask** | `bump-casks.yml` in `AES256Afro/homebrew-tap`, every 6 hours | `videokidnapper` cask (the macOS DMGs) | automated |
 | **Winget** | manual, PR to `microsoft/winget-pkgs` | manifest files at `manifests/a/AES256Afro/VideoKidnapper/X.Y.Z/` | manual (bot-reviewed) |
 
-Full playbook in `docs/RELEASE.md`. Short version: bump `__version__`, datestamp the `[Unreleased]` CHANGELOG block, merge, tag `vX.Y.Z`, wait for workflows, then fill Homebrew SHA256 (from PyPI sdist) + winget SHA256 (from release `.exe`) and publish both.
+Full playbook in `docs/RELEASE.md`. Short version: bump `__version__`, datestamp the `[Unreleased]` CHANGELOG block, merge, tag `vX.Y.Z`, wait for workflows, the Homebrew cask bumps itself; winget is updated by a community bot.
 
 ### One-time setup required before the first automated release
 

@@ -158,7 +158,9 @@ def test_large_subtitle_import_is_quick(editor, tmp_path, monkeypatch):
     try:
         assert len(editor.text_layers.layers) == 300
         assert toasts[-1][0] == "success", toasts
-        assert elapsed < 1.0, f"import took {elapsed:.2f}s"
+        # The bug took minutes. A busy shared CI runner has taken 1.1 s
+        # on the fixed code, so the bound only has to catch the minutes.
+        assert elapsed < 5.0, f"import took {elapsed:.2f}s"
     finally:
         editor.text_layers.clear_layers()
         editor.selected_text_index = None
