@@ -1,13 +1,13 @@
 <!DOCTYPE html>
 <!-- SPDX-FileCopyrightText: 2026 AES256Afro <https://github.com/AES256Afro>
      SPDX-License-Identifier: Apache-2.0
-     Web rendering of docs/PRIVACY.md — keep the two in sync. -->
+     Web rendering of docs/PRIVACY.md: keep the two in sync. -->
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Privacy Policy — VideoKidnapper</title>
-  <meta name="description" content="VideoKidnapper runs entirely on your machine and collects no personal data, analytics, or telemetry.">
+  <title>Privacy Policy: VideoKidnapper</title>
+  <meta name="description" content="VideoKidnapper runs on your computer and collects no personal data, analytics or telemetry. This page lists every connection it makes.">
   <link rel="icon" type="image/svg+xml" href="assets/branding/logo-mark.svg">
   <link rel="icon" type="image/png" sizes="64x64" href="assets/branding/favicon-64.png">
   <link rel="apple-touch-icon" href="assets/branding/logo-512.png">
@@ -37,45 +37,45 @@
 
 <header class="hero" style="padding-bottom: 0;">
   <h1>Privacy Policy</h1>
-  <p class="tagline">Last updated: 2026-07-02</p>
+  <p class="tagline">Last updated: 2026-12-04</p>
 </header>
 
 <div class="container policy">
-  <p>VideoKidnapper is a desktop application that runs entirely on your own machine.
-  <strong>It does not collect, store, or transmit any personal data, usage analytics,
-  telemetry, or crash reports to the project maintainer or to any third party.</strong></p>
+  <p>VideoKidnapper is a desktop app that runs on your own computer.
+  <strong>It does not collect or send personal data, usage analytics, telemetry or crash
+  reports to the project or to anyone else.</strong> There are no accounts, no sign-in and
+  no server that processes your data.</p>
 
-  <h2>What stays local</h2>
-  <p>Every piece of data the app touches stays on your computer:</p>
+  <h2>What stays on your computer</h2>
   <ul>
-    <li>Videos you open, trim, or export.</li>
-    <li>URLs you paste and the corresponding downloaded files (saved wherever you configure — defaults to your Downloads folder).</li>
-    <li>Text captions, image overlays, crops, and every other edit you make inside the app.</li>
-    <li>Your settings file at <code>~/.videokidnapper_settings.json</code> (output folder, theme, recent-export history).</li>
-    <li>Cookie data the app reads from your browser to download private / age-gated videos you have access to. This is read locally by <code>yt-dlp</code> and is never transmitted anywhere except to the video host you are downloading from, using your existing session.</li>
+    <li>Videos you open, trim or export, and the files you download (kept in <code>Downloads/VideoKidnapper</code>).</li>
+    <li>Captions, stickers, crops and every other edit, and the <code>.vidkid</code> projects you save.</li>
+    <li>Your settings and export history in <code>~/.videokidnapper_settings.json</code>.</li>
+    <li>A crash log in <code>~/.videokidnapper_crash.log</code>, if the app ever closes unexpectedly. It is shown to you in the Debug log and is not sent anywhere.</li>
+    <li>Browser cookies, when you choose <strong>Cookies from</strong> to download a private or age-restricted video. yt-dlp reads them on your computer and sends them only to the site you are downloading from.</li>
   </ul>
-  <p>Nothing on this list leaves your computer at any point.</p>
 
-  <h2>Network activity</h2>
-  <p>VideoKidnapper makes outbound connections only to servers you direct it to, or to well-known public services required for a core feature:</p>
+  <h2>When the app connects to the internet</h2>
+  <p>Only for these, each listed with what it connects to:</p>
   <ul>
-    <li><strong>User-initiated downloads.</strong> When you paste a URL and click Download, the app (via <code>yt-dlp</code>) contacts the host of that URL directly. No VideoKidnapper server sits in the middle — none exists.</li>
-    <li><strong>Update check.</strong> Once per launch, the app makes an anonymous query to the public GitHub API to see whether a newer version exists. No identifying information is sent, and the check can be turned off by setting <code>"auto_update_check": false</code> in the settings file (<code>.videokidnapper_settings.json</code> in your home folder).</li>
-    <li><strong>Optional AI captions (opt-in, off by default).</strong> If you install the optional <code>faster-whisper</code> extra, the speech model is downloaded from Hugging Face on first use and cached. Your audio never leaves your computer — transcription runs entirely offline.</li>
+    <li><strong>Downloads you ask for.</strong> When you paste a link and press Download, yt-dlp connects to that site. There is no VideoKidnapper server in between; none exists.</li>
+    <li><strong>Update check.</strong> When it starts, the app asks the public GitHub API whether a newer release exists. Nothing identifying is sent. To turn it off, set <code>"auto_update_check": false</code> in <code>~/.videokidnapper_settings.json</code>.</li>
+    <li><strong>Installing an update (Windows Setup, winget and portable).</strong> When you press <strong>Restart to update</strong>, the new version is downloaded from the GitHub release and checked against its published SHA-256.</li>
+    <li><strong>Update compatibility.</strong> When you press it, the app asks PyPI for the latest yt-dlp version. pip and source installs then install it from PyPI.</li>
+    <li><strong>FFmpeg and missing components.</strong> Only after you approve it on the Setup page: FFmpeg from gyan.dev (Windows) or GitHub (macOS), checked against a SHA-256 digest, and missing Python packages from PyPI.</li>
+    <li><strong>Captions from speech.</strong> Only in pip and source installs with the optional <code>faster-whisper</code> package: the Whisper model is downloaded from Hugging Face the first time you use it. Your audio is transcribed on your computer and never sent anywhere.</li>
+    <li><strong>Share buttons.</strong> After an export, a share button opens that site's upload page in your browser. The file is copied to your clipboard, not uploaded by the app.</li>
   </ul>
-  <p>No other network activity exists in the codebase — it's <a href="https://github.com/AES256Afro/VideoKidnapper">open source</a>, so you can audit this yourself.</p>
-
-  <h2>No account system, no logins, no cloud</h2>
-  <p>VideoKidnapper has no user accounts, no registration, no data sync, and no backend server that processes user data.</p>
+  <p>The app makes no other connections. The source is <a href="https://github.com/AES256Afro/VideoKidnapper">public</a>, so this can be checked.</p>
 
   <h2>Third-party software</h2>
-  <p>The app bundles or optionally depends on open-source projects — <code>ffmpeg</code>, <code>yt-dlp</code>, <code>customtkinter</code>, <code>Pillow</code>, and others — each with its own upstream license. None of them phone home in the way VideoKidnapper uses them.</p>
+  <p>The app includes or can use open-source projects such as FFmpeg, yt-dlp, CustomTkinter and Pillow, each under its own licence. In the way VideoKidnapper uses them, none of them sends data anywhere except as listed above.</p>
 
   <h2>Changes to this policy</h2>
-  <p>If the app's data-handling posture ever changes (for example, opt-in crash reporting in some future release), this page and the <a href="https://github.com/AES256Afro/VideoKidnapper/blob/main/docs/PRIVACY.md">repository copy of this policy</a> will be updated in the same release, with a changelog entry calling it out.</p>
+  <p>If the app's handling of data changes, this page and the <a href="https://github.com/AES256Afro/VideoKidnapper/blob/main/docs/PRIVACY.md">copy in the repository</a> are updated in the same release, and the changelog says so.</p>
 
   <h2>Contact</h2>
-  <p>Questions or concerns can be filed as a <a href="https://github.com/AES256Afro/VideoKidnapper/issues">GitHub issue</a>.</p>
+  <p>Questions can be filed as a <a href="https://github.com/AES256Afro/VideoKidnapper/issues">GitHub issue</a>.</p>
 </div>
 
 <footer>
