@@ -8,7 +8,7 @@ The project ships through **four distribution channels**, each gated on the same
 |---|---|---|---|
 | **PyPI** | `release.yml` on tag push | sdist + wheel | automated |
 | **GitHub Release** | `release.yml` + `installer.yml` on tag push | sdist, wheel, `VideoKidnapper.exe` | automated |
-| **Homebrew tap** | manual — post-release | `AES256Afro/homebrew-videokidnapper` formula | manual |
+| **Homebrew cask** | `bump-casks.yml` in `AES256Afro/homebrew-tap`, every 6 hours | `videokidnapper` cask (the macOS DMGs) | automated |
 | **Winget** | manual — PR to `microsoft/winget-pkgs` | manifest files under `manifests/a/AES256Afro/VideoKidnapper/X.Y.Z/` | manual (bot-reviewed) |
 
 ---
@@ -27,9 +27,9 @@ Required before the first automated release works. No API token needs to land in
    - Environment: `pypi`
 3. First successful tag push promotes the pending publisher to permanent.
 
-### Homebrew tap
+### Homebrew cask
 
-Create the empty tap repo once: **`AES256Afro/homebrew-videokidnapper`** on GitHub. That's it — per-release updates go into a `Formula/` directory there, copied from `packaging/homebrew/`.
+None. The cask is `Casks/videokidnapper.rb` in the shared tap `AES256Afro/homebrew-tap`.
 
 ---
 
@@ -70,28 +70,13 @@ Two workflows fire in parallel:
 
 Both are independent — a failure in one doesn't stop the other. Check `Actions` tab for progress.
 
-### 4. Update Homebrew tap (~5 min)
+### 4. Homebrew cask (automatic)
 
-Once PyPI has the sdist:
+The tap's "Bump casks" workflow checks every 6 hours. When the latest release is newer than the cask, it downloads both macOS DMGs, sets `version` and both `sha256` values, runs `brew style` and `brew audit`, and commits. It needs both DMGs on the release, so if `macos.yml` failed, attach them first. To bump at once:
 
 ```bash
-# Grab the sdist SHA256 from PyPI
-curl -sL https://pypi.org/pypi/videokidnapper/1.2.0/json \
-  | jq -r '.urls[] | select(.packagetype=="sdist") | .digests.sha256'
-
-# Update the formula
-vim packaging/homebrew/videokidnapper.rb
-# Replace: version string, url, sha256
-# Refresh resource blocks with:  brew update-python-resources videokidnapper
-
-# Copy to the tap
-cp packaging/homebrew/videokidnapper.rb \
-   ../homebrew-videokidnapper/Formula/videokidnapper.rb
-cd ../homebrew-videokidnapper
-git commit -am "videokidnapper 1.2.0" && git push
+gh workflow run bump-casks.yml -R AES256Afro/homebrew-tap
 ```
-
-See `packaging/homebrew/README.md` for the longer version.
 
 ### 5. Submit winget manifests (~10 min + bot review time)
 
@@ -119,7 +104,7 @@ See `packaging/winget/README.md` for the longer version.
 - **Tag vs version mismatch** → `release.yml` fails before publish. Delete the tag (`git tag -d v1.2.0 && git push --delete origin v1.2.0`), bump `__version__` correctly, retag.
 - **PyPI publish fails** → Trusted Publishing setup probably isn't done yet (see "One-time setup"). Re-run the workflow after configuring.
 - **PyInstaller build fails on Windows** → hit the **`workflow_dispatch`** trigger on `installer.yml` once you've fixed the issue; rebuilds for the existing tag without needing a re-tag.
-- **Homebrew audit complains** → run `brew audit --strict --new-formula` locally first. Common issues: outdated `resource` URLs, missing `license` field, wrong `depends_on` ordering.
+- **Homebrew bump fails** → read the "Bump casks" run in `AES256Afro/homebrew-tap`. A missing DMG on the release is the usual cause; attach it with `gh workflow run macos.yml -f tag=vX.Y.Z`, then run the bump again.
 - **Winget bot rejects** → the bot's feedback is usually actionable. Most common: wrong SHA256, invalid YAML schema version, or a `Moniker:` collision.
 
 ---

@@ -180,6 +180,16 @@ Get it from the **[Microsoft Store](https://apps.microsoft.com/detail/9N4BMTK8Q7
 
 Download the `.dmg` for your Mac from the [latest release](https://github.com/AES256Afro/VideoKidnapper/releases/latest) — `…-macos-arm64.dmg` (Apple Silicon) or `…-macos-x86_64.dmg` (Intel) — and drag the app to Applications. FFmpeg is bundled.
 
+Or install with [Homebrew](https://github.com/AES256Afro/homebrew-tap), which picks the build for your Mac and updates with `brew upgrade --cask videokidnapper`:
+
+```bash
+brew tap aes256afro/tap
+brew trust --cask aes256afro/tap/videokidnapper
+brew install --cask videokidnapper
+```
+
+Homebrew loads casks from other taps only once you trust them, hence the middle line.
+
 > **Signed and notarized by Apple** as of v1.8.2, so it opens with a normal double-click — no security prompt, no Settings trip.
 >
 > If macOS says *"Apple could not verify VideoKidnapper is free of malware"*, you have **v1.8.1**: press **Done**, then **System Settings → Privacy & Security → Open Anyway**, or just upgrade. If it says *"VideoKidnapper is damaged and can't be opened"*, you have **v1.8.0**, whose DMGs shipped with a broken code signature that no workaround can clear — upgrade.

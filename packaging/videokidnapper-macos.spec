@@ -14,6 +14,9 @@
 # mypy: ignore-errors
 # ruff: noqa
 
+import os
+import re
+
 from PyInstaller.utils.hooks import collect_all, collect_data_files
 
 block_cipher = None
@@ -81,12 +84,19 @@ coll = COLLECT(
     strip=False, upx=False, name="VideoKidnapper",
 )
 
+# Finder's Get Info shows the bundle version; without one PyInstaller
+# writes 0.0.0, which every DMG up to 1.9.3 carried.
+with open(os.path.join(SPECPATH, "..", "videokidnapper", "__init__.py"), encoding="utf-8") as fh:
+    VERSION = re.search(r'^__version__ = "([^"]+)"', fh.read(), re.M).group(1)
+
 app = BUNDLE(
     coll,
     name="VideoKidnapper.app",
     icon="../videokidnapper/assets/icon.icns",
     bundle_identifier="com.aes256.videokidnapper",
+    version=VERSION,
     info_plist={
+        "CFBundleVersion": VERSION,
         "CFBundleName": "VideoKidnapper",
         "CFBundleDisplayName": "VideoKidnapper",
         "NSHighResolutionCapable": True,
