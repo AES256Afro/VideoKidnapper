@@ -1220,7 +1220,7 @@ class App(ctk.CTk):
         def later():
             if self.status_bar:
                 self.status_bar.show(
-                    f"Theme set to {label} — restart VideoKidnapper to apply.",
+                    f"Theme set to {label}. Restart VideoKidnapper to apply.",
                     "info",
                 )
 
@@ -1454,7 +1454,7 @@ class App(ctk.CTk):
         # build that installed pip packages) or continue in-process.
         self.ffmpeg_path, self.ffprobe_path = check_ffmpeg()
         if prereq_check.install_needs_restart(installed):
-            self._setup_msg.configure(text="Installed — restarting…")
+            self._setup_msg.configure(text="Installed. Restarting…")
             self.after(600, self._restart_app)
         else:
             self._finish_setup_and_launch()

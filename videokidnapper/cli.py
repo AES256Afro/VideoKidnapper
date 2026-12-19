@@ -103,7 +103,7 @@ def _cli_main(args):
         "text_fade":     0.0,
     }
 
-    print(f"Encoding {start}–{end}s → {out} ...", flush=True)
+    print(f"Encoding {start} to {end} s → {out} ...", flush=True)
 
     def progress(p, *a):
         pct = int(p * 100)

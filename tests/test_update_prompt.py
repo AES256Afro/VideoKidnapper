@@ -160,7 +160,7 @@ def test_cancel_stops_the_download(release):
     release.gate.set()
     _wait_for_worker(app)
     assert app.installs == []
-    assert app.banner.current.message == "Download cancelled"
+    assert app.banner.current.message == "Download canceled"
     assert "Try again" in _labels(app.banner.current)
 
 

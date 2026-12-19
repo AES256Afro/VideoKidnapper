@@ -271,7 +271,7 @@ def test_theme_change_offers_the_restart_in_the_banner(video, monkeypatch, launc
     assert [b.label for b in prompt.buttons] == ["Restart now", "Later"]
 
     prompt.press("Later")
-    assert app.events == ["status: Theme set to Fallout — restart VideoKidnapper to apply."]
+    assert app.events == ["status: Theme set to Fallout. Restart VideoKidnapper to apply."]
 
     app._pick_theme("retro")
     app.banner.current.press("Restart now")

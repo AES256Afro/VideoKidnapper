@@ -135,9 +135,9 @@ def test_running_then_done_shows_the_file_and_its_actions(panel, tmp_path):
 
 def test_failure_says_what_went_wrong(panel):
     job = panel.begin("Exporting 1 clip…")
-    job.export_failed("Clip 1 failed — aborting")
+    job.export_failed("Clip 1 failed. Stopping")
     assert panel.state == ep.FAILED
-    assert panel.status_label.cget("text") == "Clip 1 failed — aborting"
+    assert panel.status_label.cget("text") == "Clip 1 failed. Stopping"
     assert not _packed(panel.result_row)
     assert _packed(panel.dismiss_btn)
     assert panel.button.cget("text") == "Export 1 file"
@@ -154,7 +154,7 @@ def test_export_button_turns_into_stop_while_running(panel):
     assert panel.started == []
 
     # A clip "fails" because ffmpeg was killed: that's the stop, not an error.
-    job.export_failed("Clip 1 failed — aborting")
+    job.export_failed("Clip 1 failed. Stopping")
     assert panel.state == ep.CANCELLED
     assert panel.status_label.cget("text") == "Export stopped."
     assert panel.button.cget("text") == "Export 1 file"

@@ -101,7 +101,7 @@ def update_via_pip():
     """
     if is_frozen():
         return False, (
-            "This is a bundled build — yt-dlp updates ship with new "
+            "This is a bundled build: yt-dlp updates ship with new "
             "VideoKidnapper releases. Check Help → GitHub releases."
         )
     from videokidnapper.utils.prereq_check import pip_install

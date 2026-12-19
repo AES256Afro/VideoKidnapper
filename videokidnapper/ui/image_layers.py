@@ -464,7 +464,7 @@ class ImageLayersPanel(ctk.CTkFrame):
         from videokidnapper.utils.clipboard_image import grab_clipboard_image
         path = grab_clipboard_image()
         if path is None:
-            self._notify("No image in clipboard — copy one first.", "warn")
+            self._notify("No image in clipboard. Copy one first.", "warn")
             return
         self.add_layer_from_path(path)
         self._notify("Added image overlay from clipboard.", "success")
