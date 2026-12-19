@@ -150,7 +150,7 @@ def test_the_bar_says_what_is_kept_and_whole_video_resets_it(editor):
     editor._seek(2.5)
     editor.keyboard_mark_out()
     text = editor.keep_label.cget("text")
-    assert "0:01.0 – 0:02.5" in text and "1.5 s" in text
+    assert "0:01.0 to 0:02.5" in text and "1.5 s" in text
     assert editor.whole_video_btn.cget("state") == "normal"
 
     editor.reset_selection()
@@ -164,7 +164,7 @@ def test_the_bar_says_what_is_kept_and_whole_video_resets_it(editor):
 
 def test_dragging_a_handle_updates_the_bar(editor):
     editor._on_timeline_selection(0.5, 3.0)
-    assert "0:00.5 – 0:03.0" in editor.keep_label.cget("text")
+    assert "0:00.5 to 0:03.0" in editor.keep_label.cget("text")
     editor.reset_selection()
 
 

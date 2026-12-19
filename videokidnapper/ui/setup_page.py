@@ -374,12 +374,12 @@ class SetupPage(Page):
             )
         elif any(not i.get("installed") for i in self._status.values()):
             self.plan_label.configure(
-                text="Nothing selected — tick what you want installed.",
+                text="Nothing selected. Tick what you want installed.",
                 text_color=T.TEXT_DIM,
             )
         else:
             self.plan_label.configure(
-                text="Everything is installed — you're good to go.",
+                text="Everything is installed.",
                 text_color=T.SUCCESS,
             )
 
@@ -483,11 +483,11 @@ class SetupPage(Page):
                 "── Failed: " + ", ".join(k for k, _ in failures)
                 + "  (try the Advanced admin-terminal route)")
             first = failures[0]
-            self.set_status(f"Failed: {first[0]} — {first[1][:80]}", T.DANGER)
+            self.set_status(f"Failed: {first[0]}: {first[1][:80]}", T.DANGER)
             if not installed:
                 self.progress.set(0)
         if installed and not failures:
-            self.set_status("Install complete — hit Relaunch to start using it.",
+            self.set_status("Install complete. Press Relaunch to start using it.",
                             T.SUCCESS)
             self.progress.set(1.0)
         if installed:

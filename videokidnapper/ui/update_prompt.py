@@ -174,7 +174,7 @@ class UpdatePrompt:
 
                 state["path"] = self_update.download(asset, progress=progress, cancel=cancel)
             except self_update.UpdateCancelled:
-                state["error"] = "Download cancelled."
+                state["error"] = "Download canceled."
             except self_update.UpdateError as exc:
                 state["error"] = str(exc)
             except Exception as exc:  # never let the worker die silently
@@ -187,7 +187,7 @@ class UpdatePrompt:
 
     def _cancel_download(self):
         self._cancel.set()
-        self._say("Cancelling the download…")
+        self._say("Canceling the download…")
 
     def _poll(self, state):
         if state["total"] and self.prompt is not None:
@@ -203,7 +203,7 @@ class UpdatePrompt:
             if state["fallback"]:
                 self._open_release()
             cancelled = self._cancel.is_set()
-            self._ask("The update didn't download" if not cancelled else "Download cancelled",
+            self._ask("The update didn't download" if not cancelled else "Download canceled",
                       None if cancelled else state["error"],
                       [("Try again", "primary", self._start_download, False),
                        ("Later", "ghost", None)],

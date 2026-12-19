@@ -10,6 +10,9 @@ All notable changes to this project are documented here. The format is based on 
 ### Fixed
 - The macOS app reports its real version in Finder's Get Info; it said 0.0.0.
 
+### Changed
+- Messages and labels use US spelling ("canceled", "Unrecognized") and no em or en dashes. Saved batch and export states keep the value `cancelled`.
+
 ### Removed
 - The unused Homebrew formula in `packaging/homebrew/`, replaced by the cask.
 

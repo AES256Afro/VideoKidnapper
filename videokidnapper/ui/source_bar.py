@@ -224,7 +224,7 @@ class DownloadBar(ctk.CTkFrame):
             self._notify("Link pasted. Press Download when the current "
                          "download finishes, or Cancel it.", "info")
         else:
-            self._notify("Link pasted — press Enter or click Download", "info")
+            self._notify("Link pasted. Press Enter or click Download", "info")
 
     def _paste_from_clipboard(self):
         try:
@@ -241,7 +241,7 @@ class DownloadBar(ctk.CTkFrame):
             chip.set_active(name == platform)
         if url and not platform:
             self.status_label.configure(
-                text="Unrecognized site — yt-dlp will still try",
+                text="Unrecognized site: yt-dlp will still try",
                 text_color=T.TEXT_DIM)
         else:
             self.status_label.configure(text="")
@@ -306,7 +306,7 @@ class DownloadBar(ctk.CTkFrame):
             return
         self._download_cancel.set()
         set_enabled(self.cancel_btn, False)
-        self.status_label.configure(text="Cancelling…", text_color=T.TEXT_MUTED)
+        self.status_label.configure(text="Canceling…", text_color=T.TEXT_MUTED)
 
     def _post(self, fn, *args):
         """Run ``fn(*args)`` on the Tk thread; the one Tk call a worker
@@ -330,19 +330,19 @@ class DownloadBar(ctk.CTkFrame):
 
         if result.get("error"):
             if result["error"] == "cancelled":
-                self.status_label.configure(text="Download cancelled", text_color=T.TEXT_DIM)
-                self._notify("Download cancelled", "warn")
+                self.status_label.configure(text="Download canceled", text_color=T.TEXT_DIM)
+                self._notify("Download canceled", "warn")
             elif result["error"] == OFFLINE_MESSAGE:
                 # Being offline is an expected state, not a failure — present
                 # it calmly (no red "Error:" prefix) so the app reads as
                 # working-as-intended without a connection.
                 self.status_label.configure(text=OFFLINE_MESSAGE, text_color=T.WARN)
-                self._notify("You're offline — connect to download", "warn")
+                self._notify("You're offline. Connect to download", "warn")
             else:
                 error_text = f"Error: {result['error'][:160]}"
                 from videokidnapper.utils import ytdlp_update
                 if ytdlp_update.looks_like_extractor_failure(result["error"]):
-                    error_text += "  — yt-dlp may be outdated; try Update yt-dlp"
+                    error_text += ". yt-dlp may be outdated; try Update yt-dlp"
                 self.status_label.configure(text=error_text, text_color=T.DANGER)
                 self._notify(f"Download failed: {result['error'][:60]}", "error")
             self.download_progress.set(0)

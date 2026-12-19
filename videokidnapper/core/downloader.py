@@ -413,7 +413,7 @@ def download_video(url, progress_callback=None, cancel_event=None, cookies=None,
                 if progress_callback:
                     progress_callback(
                         0.0,
-                        f"Connection hiccup — retrying ({attempt + 1}/{max_attempts})...",
+                        f"Connection dropped, retrying ({attempt + 1}/{max_attempts})...",
                     )
                 # Event.wait doubles as an interruptible sleep: returns True
                 # the moment the user cancels mid-backoff.

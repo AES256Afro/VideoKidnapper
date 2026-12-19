@@ -476,7 +476,7 @@ def test_a_joined_export_never_loses_a_finished_clip(root, editor, clip, tmp_pat
     if outcome == "joined":
         assert len(left) == 1 and dialogs[0].done
     elif outcome == "stopped":
-        assert len(left) == 2 and dialogs[0].failed == "Cancelled"
+        assert len(left) == 2 and dialogs[0].failed == "Canceled"
     else:
         assert len(left) == len(encoded) >= 3
 
