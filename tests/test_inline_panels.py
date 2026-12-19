@@ -110,9 +110,9 @@ def test_running_then_done_shows_the_file_and_its_actions(panel, tmp_path):
     assert panel.button.cget("text") == "Stop export"
     assert panel.status_label.cget("text") == "Exporting 2 clips…"
 
-    job.update_progress(0.5, "Clip 2/2 — encoding MP4...")
+    job.update_progress(0.5, "Clip 2/2: encoding MP4...")
     assert panel.percent_label.cget("text") == "50%"
-    assert panel.status_label.cget("text") == "Clip 2/2 — encoding MP4..."
+    assert panel.status_label.cget("text") == "Clip 2/2: encoding MP4..."
     assert abs(panel.bar.get() - 0.5) < 0.01
 
     out = tmp_path / "clip.mp4"
