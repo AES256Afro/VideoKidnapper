@@ -13,6 +13,9 @@ All notable changes to this project are documented here. The format is based on 
 ### Changed
 - Messages and labels use US spelling ("canceled", "Unrecognized") and no em or en dashes. Saved batch and export states keep the value `cancelled`.
 
+### Security
+- Pillow 13.0.0 or later is required, which fixes 25 advisories (2 critical: CVE-2026-112393, CVE-2026-112900). Pillow 13 needs Python 3.11, so VideoKidnapper now needs Python 3.11 or later; 3.9 and 3.10 are no longer supported.
+
 ### Removed
 - The unused Homebrew formula in `packaging/homebrew/`, replaced by the cask.
 

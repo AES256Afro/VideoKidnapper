@@ -1,7 +1,6 @@
-# Python 3.9+ (tested on 3.11–3.14). customtkinter 5.2 works with all three.
+# Python 3.11+ (tested on 3.11–3.14). Pillow 13 needs 3.11.
 customtkinter>=5.2.0,<7.0
-Pillow>=13.0.0; python_version >= "3.11"
-Pillow>=10.0.0,<13.0; python_version < "3.11"
+Pillow>=13.0.0
 mss>=9.0.0,<11.0
 yt-dlp>=2024.07.01
 certifi>=2026.10.18

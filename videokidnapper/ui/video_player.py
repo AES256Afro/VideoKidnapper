@@ -794,14 +794,10 @@ class VideoPlayer(ctk.CTkFrame):
             # glyphs land lower by the internal leading. ffmpeg's
             # drawtext positions by the ink, so subtracting the offset
             # is what makes `h-th-20` mean the same thing on both sides.
-            ink_dx = ink_dy = 0
-            try:
-                bbox = measure.multiline_textbbox((0, 0), text, font=font,
-                                                  spacing=0)
-                tw, th = bbox[2] - bbox[0], bbox[3] - bbox[1]
-                ink_dx, ink_dy = bbox[0], bbox[1]
-            except AttributeError:
-                tw, th = measure.textsize(text, font=font)
+            bbox = measure.multiline_textbbox((0, 0), text, font=font,
+                                              spacing=0)
+            tw, th = bbox[2] - bbox[0], bbox[3] - bbox[1]
+            ink_dx, ink_dy = bbox[0], bbox[1]
 
             # Multi-line captions follow the installed drawtext's line
             # model instead of Pillow's (see text_wrap.drawtext_layout).
