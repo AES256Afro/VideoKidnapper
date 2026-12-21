@@ -113,7 +113,7 @@ def test_quick_export_button_is_rebuilt_only_when_it_changes(monkeypatch):
     calls = []
     btn = E(configure=lambda **kw: calls.append(kw))
     monkeypatch.setattr(app_module.T, "set_enabled", lambda b, on: calls.append(on))
-    editor = E(options=E(audio_only_var=_Var(False)), format_var=_Var("MP4"),
+    editor = E(options=E(audio_only_var=_Var(False), target_mb=lambda: 0), format_var=_Var("MP4"),
                quality_var=_Var("Medium"), video_path="clip.mp4")
     fake = E(trim_tab=editor, quick_export_btn=btn)
     for _ in range(5):
