@@ -10,15 +10,16 @@ so the constants below are fitted to the middle of real footage.
 
 from typing import Tuple
 
-from videokidnapper.config import PRESETS, effective_preset, export_fps, fit_short_side
+from videokidnapper.config import effective_preset, export_fps, fit_short_side
 
 
 def _scaled_resolution(
     preset_name: str, input_width: int, input_height: int,
+    options: object = None,
 ) -> Tuple[int, int]:
     """Return ``(w, h)`` after preset scaling, preserving aspect ratio."""
     return fit_short_side(input_width, input_height,
-                          PRESETS[preset_name]["short_side"])
+                          effective_preset(preset_name, options)["short_side"])
 
 
 def estimate_gif_bytes(
@@ -26,7 +27,7 @@ def estimate_gif_bytes(
     input_width: int, input_height: int, options: object = None,
 ) -> int:
     preset = effective_preset(preset_name, options)
-    w, h = _scaled_resolution(preset_name, input_width, input_height)
+    w, h = _scaled_resolution(preset_name, input_width, input_height, options)
     fps = preset["gif_fps"]
     frames = duration_s * fps
     # Bayer-dithered frames of real footage (phone, screen, social clips,
@@ -42,7 +43,7 @@ def estimate_mp4_bytes(
     options: object = None,
 ) -> int:
     preset = effective_preset(preset_name, options)
-    w, h = _scaled_resolution(preset_name, input_width, input_height)
+    w, h = _scaled_resolution(preset_name, input_width, input_height, options)
     # The rate the export uses; the cap alone doubled a 30 fps clip's
     # estimate at High and set off the Discord warning for nothing.
     fps = export_fps(preset, source_fps)

@@ -65,7 +65,7 @@ Import is where a clip comes in: paste a link, open a file, record the screen, o
 
 ![The Export workspace with platform presets, format, and quality](assets/screenshots/studio_export.png)
 
-**This project** puts every export decision on one page: what to export (the selection plus saved ranges, optionally joined), what it's made for (YouTube, Shorts, Reels, TikTok, X, Bluesky, Discord size limits, Slack GIF, and more), format, quality, and where it's saved. **Quick export** in the header (`Ctrl+E`) exports with these settings from anywhere.
+**This project** puts every export decision on one page: what to export (the selection plus saved ranges, optionally joined), what it's made for (YouTube, Shorts, Reels, TikTok, X, Bluesky, Discord size limits, Slack GIF, and more), format, quality or a size to fit ("at most 10 MB"), and where it's saved. Resolution, frame rate and compression each have their own menu, and the page can be saved as a preset of your own. **Quick export** in the header (`Ctrl+E`) exports with these settings from anywhere.
 
 **Batch files** exports whole local files with one set of settings: a queue where each row can target a different platform, with quality, MP4 or MP3, and the save folder on the side. Speed, rotate, frame shape, and color come from Edit, so there's one place to change them.
 
@@ -276,7 +276,7 @@ python main.py --url "https://youtu.be/..." --start 10 --end 25 \
                --format GIF --quality High --speed 1.5 --aspect 9:16
 ```
 
-All flags: `--url`, `--file`, `--start`, `--end`, `--out`, `--format {MP4,GIF}`, `--quality {Low,Medium,High,Ultra}`, `--fps`, `--crf`, `--speed`, `--rotate {0,90,180,270}`, `--mute`, `--audio-only`, `--aspect {Source,1:1,9:16,16:9,4:5,3:4}`, `--hw {auto,off}`.
+All flags: `--url`, `--file`, `--start`, `--end`, `--out`, `--format {MP4,GIF}`, `--quality {Low,Medium,High,Ultra}`, `--fps`, `--crf`, `--height`, `--max-mb`, `--speed`, `--rotate {0,90,180,270}`, `--mute`, `--audio-only`, `--aspect {Source,1:1,9:16,16:9,4:5,3:4}`, `--hw {auto,off}`.
 
 Passing any flag (or `--help`) skips the GUI and runs headless.
 

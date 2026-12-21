@@ -157,6 +157,26 @@ def _encoder_preference(preset_name, options):
     return preference
 
 
+def _bitrate_args(kbps, crf):
+    """libx264 flags for an export fitted to a size (core.fit_size).
+
+    Capped CRF: the picture is as good as ``crf`` where the bitrate
+    allows and the rate never runs past ``kbps``, so a clip that fits
+    easily is not padded out to the limit.
+    """
+    kbps = max(1, int(kbps))
+    return ["-crf", str(crf), "-maxrate", f"{kbps}k", "-bufsize", f"{kbps}k",
+            "-preset", "medium"]
+
+
+def _fit_kbps(options):
+    """The video bitrate a fitted export was planned at, or 0."""
+    try:
+        return max(0, int(float((options or {}).get("export_video_kbps") or 0)))
+    except (TypeError, ValueError):
+        return 0
+
+
 def _encoder_quality_args(encoder, crf):
     """Map a CRF target to the right quality flag for the chosen encoder."""
     if encoder == "libx264":

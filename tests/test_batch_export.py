@@ -256,7 +256,7 @@ def test_from_dict_round_trips():
         progress=0.42,
         index=5,
         display_name="a.mp4",
-        platform_override="Discord (8 MB)",
+        platform_override="Discord (10 MB)",
     )
     restored = BatchJob.from_dict(original.to_dict())
     assert restored == original

@@ -204,7 +204,7 @@ def shot_studio_export():
     editor._apply_selection(1.0, 3.5)
     editor._queue_range()
     editor._apply_selection(4.0, 7.0)
-    editor._apply_platform_preset("TikTok")
+    editor._apply_platform_preset("Discord (10 MB)")
     app.show_workspace("export")
     pump(app, 0.4)
     grab(app, "studio_export.png")

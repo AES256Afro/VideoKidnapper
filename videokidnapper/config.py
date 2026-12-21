@@ -42,6 +42,7 @@ PRESETS: Dict[str, Preset] = {
 FPS_RANGE = (1, 60)
 CRF_RANGE = (10, 40)
 GIF_COLOR_RANGE = (2, 256)
+SHORT_SIDE_RANGE = (120, 4320)
 
 
 def _override(options: object, key: str, bounds: Tuple[int, int]) -> int:
@@ -66,9 +67,13 @@ def effective_preset(name: str, options: object = None) -> Preset:
     """The preset ``name`` with the export's own overrides applied.
 
     ``export_fps`` sets the GIF rate and the MP4 cap, ``export_crf`` the
-    MP4 compression, ``export_gif_colors`` the GIF palette size.
+    MP4 compression, ``export_gif_colors`` the GIF palette size and
+    ``export_short_side`` the frame's shorter side (never scaled up).
     """
     preset: Preset = dict(PRESETS[name])  # type: ignore[assignment]
+    side = _override(options, "export_short_side", SHORT_SIDE_RANGE)
+    if side:
+        preset["short_side"] = side
     fps = _override(options, "export_fps", FPS_RANGE)
     if fps:
         preset["video_fps"] = fps

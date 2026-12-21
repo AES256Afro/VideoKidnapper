@@ -77,7 +77,8 @@ _DEFAULTS = {
     # preset. See config.effective_preset.
     "export_fps":        0,
     "export_crf":        0,
-    "export_gif_colors": 0,
+    "export_gif_colors": 0, "export_short_side": 0,
+    "export_target_mb": 0, "user_presets": [],
     "gif_stats_mode": "full",    # "full" | "diff"
     "gif_loop":       0,         # 0 forever, -1 once, N>0 plays N times (see editor_options.gif_loop_flag)
     # How aspect-ratio presets reshape the frame: "crop" center-crops
