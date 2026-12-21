@@ -20,7 +20,7 @@ Grab a video from the web, cut the part you want, caption it, and export a clean
 - **Captions that look right.** Text with outline, shadow, bold, italic, and multiple lines, and the preview matches the exported frame exactly. Auto-caption speech with Whisper, or import an `.srt` or `.vtt`.
 - **Captions that follow the action.** Pin a caption to a moving subject and it tracks them across the frame, the way the "click for more" memes do. Drag to set the path by hand, or choose **Follow an object from here** and let it follow the subject for you. Preview and export stay in sync.
 - **Overlays.** Logos, watermarks, and sticker or GIF overlays dragged anywhere on the frame, each with its own size, opacity, and timing. Paste an image straight from the clipboard.
-- **Export for the platform.** Tune GIFs (dither, palette, loop) or export hardware-encoded MP4s. Reframe 16:9 to 9:16 for Shorts, Reels, and TikTok with a blurred-background fill. Speed, rotate, mute, audio-only, and colour adjustment are built in.
+- **Export for the platform.** Fit a clip to a size limit ("at most 10 MB" for Discord) and the app picks the frame size, frame rate and compression. Or set resolution, frame rate and compression yourself, and save the page as your own preset. Tune GIFs (dither, palette, loop) or export hardware-encoded MP4s. Reframe 16:9 to 9:16 for Shorts, Reels, and TikTok with a blurred-background fill. Speed, rotate, mute, audio-only, and colour adjustment are built in.
 - **Record your screen** straight into the editor.
 - **Save real projects.** `.vidkid` project files preserve the source link, trim ranges, crop, captions, overlays, and export choices. Autosave recovery protects work after an interrupted session, and recent projects stay one click away.
 - **One-click updates on Windows.** Setup, winget and portable installs download the new version from GitHub, restart and install it themselves. Store installs update through the Microsoft Store; pip, APT, AppImage, macOS and source installs each get the route that fits them.
@@ -63,9 +63,15 @@ Import is where a clip comes in: paste a link, open a file, record the screen, o
 
 ### Export
 
-![The Export workspace with platform presets, format, and quality](assets/screenshots/studio_export.png)
+![The Export workspace with the Discord (10 MB) preset fitting two files to a size limit](assets/screenshots/studio_export.png)
 
 **This project** puts every export decision on one page: what to export (the selection plus saved ranges, optionally joined), what it's made for (YouTube, Shorts, Reels, TikTok, X, Bluesky, Discord size limits, Slack GIF, and more), format, quality or a size to fit ("at most 10 MB"), and where it's saved. Resolution, frame rate and compression each have their own menu, and the page can be saved as a preset of your own. **Quick export** in the header (`Ctrl+E`) exports with these settings from anywhere.
+
+**Fit to a size** sits beside Low, Medium, High and Ultra. Pick 8, 10, 25 or 50 MB, or type a number, and each file comes out at or under it: the app plans the frame size, frame rate and bitrate, checks the file it made, and encodes again smaller if it is over. A Resolution or Frame rate you set by hand is kept. The Discord presets use it, at 10 MB and 50 MB (Nitro). A very long or busy GIF can still miss a small limit at the smallest settings; the result says so.
+
+**Save as a preset** in the Made for grid keeps the whole page under a name of your own, up to 8.
+
+When an export finishes, the page shows each file's real size, whether it is inside the limit, and **Copy file**, which puts the file on the clipboard to paste into Discord or Slack.
 
 **Batch files** exports whole local files with one set of settings: a queue where each row can target a different platform, with quality, MP4 or MP3, and the save folder on the side. Speed, rotate, frame shape, and color come from Edit, so there's one place to change them.
 
@@ -138,12 +144,14 @@ Each caption is a clip on the timeline's Text track. Select one on the timeline 
 
 ## Quality presets
 
-| Preset | FPS | Max Width | GIF Colors | Video CRF |
-|---|---|---|---|---|
-| Low    | 10 | 480px  | 64  | 28 |
-| Medium | 15 | 720px  | 128 | 23 |
-| High   | 24 | 1080px | 256 | 18 |
-| Ultra  | 30 | Native | 256 | 15 |
+| Preset | Short side | MP4 fps (at most) | GIF fps | GIF colors | Video CRF |
+|---|---|---|---|---|---|
+| Low    | 480p   | 24 | 10 | 64  | 28 |
+| Medium | 720p   | 30 | 15 | 128 | 23 |
+| High   | 1080p  | 60 | 24 | 256 | 18 |
+| Ultra  | Source | 60 | 30 | 256 | 15 |
+
+Resolution, Frame rate, Compression and GIF colors on the Export page each override one of these numbers and leave the rest of the preset alone (CLI: `--height`, `--fps`, `--crf`). Fit to a size (`--max-mb`) chooses them for you and always encodes MP4 in software (libx264), so the bitrate cap holds.
 
 When a hardware encoder is available, CRF maps to the right flag per encoder (`-cq` for NVENC, `-global_quality` for QSV, `-q:v` for VideoToolbox).
 

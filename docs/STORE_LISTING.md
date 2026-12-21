@@ -110,6 +110,7 @@ Captions with outline, shadow, bold, and multiple lines. The preview matches the
 Motion-tracked captions that follow a moving subject. Drag the path or one-click Auto-track.
 Whisper auto-captions and .srt / .vtt import.
 Logo, watermark, and sticker or GIF overlays. Drag anywhere, or paste from the clipboard.
+Fit an export to a size limit, such as 10 MB for Discord, or set resolution, frame rate and compression yourself.
 GIF tuning (dither, palette, loop) and hardware-encoded MP4s.
 Reframe 16:9 to 9:16 for Shorts, Reels, and TikTok with a blurred-background fill.
 Built-in screen recording.
