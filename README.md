@@ -237,7 +237,7 @@ You still need FFmpeg on `PATH`, or use **Setup and components…** in the app's
 
 ### Option E — Clone and install (contributors / latest `main`)
 
-### 1. Install Python 3.9 – 3.14
+### 1. Install Python 3.11 – 3.14
 
 ### 2. Clone and install
 
