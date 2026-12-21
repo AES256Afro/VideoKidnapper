@@ -20,7 +20,7 @@ downscale. The preview lays captions out in that same frame (see
 
 import math
 
-from videokidnapper.config import PRESETS
+from videokidnapper.config import effective_preset
 from videokidnapper.core.ffmpeg.color import (
     build_normalize_filter, rgba_to_working_filter,
 )
@@ -37,13 +37,15 @@ from videokidnapper.utils.ffmpeg_escape import (
 # Simple per-filter builders
 # ---------------------------------------------------------------------------
 
-def _build_scale_filter(preset_name, input_width=None, input_height=None):
+def _build_scale_filter(preset_name, input_width=None, input_height=None,
+                        options=None):
     """Scale so the frame's shorter side is the preset's size (720 -> 720p).
 
     Without the frame size (screen-recording frames) the choice of side
     is left to ffmpeg with an expression; ``min`` keeps it from scaling up.
+    ``options`` can carry the export's own size (``export_short_side``).
     """
-    target = PRESETS[preset_name]["short_side"]
+    target = effective_preset(preset_name, options)["short_side"]
     if target is None:
         return None
     if input_width and input_height:
@@ -418,7 +420,7 @@ def _build_aspect_crop(preset, info, explicit_crop):
     return f"crop={w}:{h}:{x}:{y}"
 
 
-def _build_aspect_scale(preset_name, aspect, info):
+def _build_aspect_scale(preset_name, aspect, info, options=None):
     """Final scale for an export with an aspect preset: an exact box.
 
     Cropping a 1920x1080 source to 9:16 gives a 607-wide frame; scaling
@@ -437,7 +439,7 @@ def _build_aspect_scale(preset_name, aspect, info):
     target = _aspect_target(aspect)
     if target is None:
         return None
-    short_side = PRESETS[preset_name]["short_side"]
+    short_side = effective_preset(preset_name, options)["short_side"]
     if short_side is None:
         box = _aspect_crop_box(aspect, info)
         frame_w = box[0] if box else info.get("width", 0)
@@ -813,10 +815,10 @@ def _build_final_scale(preset_name, info, options):
     manual_crop = _build_crop_filter(options.get("crop"), info)
     if aspect and aspect != "Source" and not manual_crop:
         frame_info = _rotated_info(info) if aspect_after_rotate(options) else info
-        return _build_aspect_scale(preset_name, aspect, frame_info)
+        return _build_aspect_scale(preset_name, aspect, frame_info, options)
     layout_w, layout_h = export_geometry(info, options).size
     return _build_scale_filter(preset_name, layout_w or info.get("width"),
-                               layout_h or info.get("height"))
+                               layout_h or info.get("height"), options)
 
 
 # Drops the last row or column of an odd-sized frame, a no-op otherwise.

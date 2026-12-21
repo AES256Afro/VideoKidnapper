@@ -85,9 +85,13 @@ def _encode_sample(input_path, start, end, preset_name, fmt, text_layers,
     result = None
     try:
         encode = trim_to_gif if is_gif else trim_to_video
+        # A sample is measured at the settings as they stand; fitted to
+        # the limit, two seconds would say nothing about the whole clip.
+        sample_options = {k: v for k, v in dict(options or {}).items()
+                          if k != "export_target_mb"}
         result = encode(input_path, start, end, preset_name, out,
                         text_layers=text_layers, image_layers=image_layers,
-                        options=dict(options or {}),
+                        options=sample_options,
                         cancel_event=cancel_event)
         if not result or (cancel_event is not None and cancel_event.is_set()):
             return None

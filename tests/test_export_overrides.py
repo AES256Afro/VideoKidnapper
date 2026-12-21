@@ -171,7 +171,7 @@ def test_export_page_sets_the_overrides(clip):
         ed = app.trim_tab
         assert ed._load_path(str(clip))
         pump(0.5)
-        ed._apply_platform_preset("Discord (25 MB)")
+        ed._apply_platform_preset("YouTube 1080p")
         app.show_workspace("export")
         pump(0.2)
         page = app.export_workspace
@@ -187,7 +187,7 @@ def test_export_page_sets_the_overrides(clip):
         assert ed.options.get_options()["export_crf"] == 0
 
         # A platform preset means its own quality again.
-        ed._apply_platform_preset("Discord (25 MB)")
+        ed._apply_platform_preset("YouTube 1080p")
         pump(0.2)
         assert ed.options.quality_overrides()["export_fps"] == 0
         assert page.quality_hint.cget("text") == preset_summary(ed.quality_var.get())
@@ -252,7 +252,8 @@ def test_a_project_restores_the_overrides(root):
     assert opts.crf_var.get() == FROM_QUALITY
     opts.apply_options({})  # a project from before the overrides
     assert opts.quality_overrides() == {
-        "export_fps": 0, "export_crf": 0, "export_gif_colors": 0}
+        "export_fps": 0, "export_crf": 0, "export_gif_colors": 0,
+        "export_short_side": 0, "export_target_mb": 0.0}
 
 
 def test_reset_goes_back_to_the_preset(root):

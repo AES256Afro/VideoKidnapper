@@ -101,8 +101,12 @@ def inherited_lines(opts: dict, color: str) -> list[str]:
     ]
     if opts.get("mute"):
         lines.append("Sound: muted")
-    if opts.get("export_crf"):
+    if opts.get("export_target_mb"):
+        lines.append(f"Each file at most {opts['export_target_mb']:g} MB (set in Export)")
+    elif opts.get("export_crf"):
         lines.append(f"Compression: CRF {opts['export_crf']} (set in Export)")
+    if opts.get("export_short_side"):
+        lines.append(f"Resolution: {opts['export_short_side']}p (set in Export)")
     return lines
 
 
@@ -757,6 +761,9 @@ class BatchExportTab(ctk.CTkFrame):
             if override:
                 preset = override["quality"]
                 options["aspect_preset"] = override["aspect"]
+                # The row's platform decides its size limit too: none
+                # for YouTube, 10 MB for Discord.
+                options["export_target_mb"] = override.get("target_mb", 0)
 
             job.status = STATUS_PROCESSING
             job.progress = 0.0

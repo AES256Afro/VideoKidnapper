@@ -107,10 +107,18 @@ def copy_file_to_clipboard(file_path):
         except Exception:
             return False
 
-    # macOS / Linux: fall back to text clipboard of the path.
+    # macOS: the file itself, as Finder's Copy does, so it pastes into
+    # Discord or Slack. Linux, and a Mac where that fails: the path as text.
     try:
         if os.uname().sysname == "Darwin":
-            subprocess.run(["pbcopy"], input=file_path.encode(), timeout=3, check=False)
+            done = subprocess.run(
+                ["osascript", "-e", "on run argv",
+                 "-e", "set the clipboard to (POSIX file (item 1 of argv))",
+                 "-e", "end run", str(file_path)],
+                timeout=5, check=False, capture_output=True)
+            if done.returncode != 0:
+                subprocess.run(["pbcopy"], input=str(file_path).encode(),
+                               timeout=3, check=False)
         else:
             subprocess.run(["xclip", "-selection", "clipboard"],
                            input=file_path.encode(), timeout=3, check=False)

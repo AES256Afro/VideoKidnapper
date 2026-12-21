@@ -20,7 +20,7 @@ Paste in the body of the Store listing's Description field:
 VideoKidnapper pulls videos off the web, cuts them down, and exports clean GIFs or MP4s. Everything happens on your own machine. Nothing uploads, nothing is watermarked, and there is no account to create.
 
 Three clear steps
-Import brings a clip in, Edit is where you trim, caption, crop and colour it, and Export makes the file. Edit fits on one screen with no scrolling: your media, the preview, an Inspector for whatever you selected, and a track timeline underneath.
+Import brings a clip in, Edit is where you trim, caption, crop and color it, and Export makes the file. Edit fits on one screen with no scrolling: your media, the preview, an Inspector for whatever you selected, and a track timeline underneath.
 
 Get the video
 Paste a link from YouTube, Instagram, X, Reddit, Bluesky, or Facebook, plus 1,000+ other sites yt-dlp supports. Press Ctrl+V from anywhere in the app to start. Queue a list of links and grab them in one batch. VideoKidnapper can read your browser cookies when a private or age-gated video needs a login.
@@ -38,7 +38,7 @@ Add overlays
 Drop logos, watermarks, and sticker or GIF overlays anywhere on the frame, each with its own size, opacity, and timing. Paste an image straight from the clipboard.
 
 Export for the platform
-Every export setting is on one page: platform presets, format, quality, the save folder, file names, and joining cuts, with a summary of exactly what you will get. Tune GIFs with dither, palette, and loop controls, or export MP4s with hardware encoding when your GPU supports it. Reframe 16:9 into 9:16 for Shorts, Reels, and TikTok with a blurred-background fill instead of black bars. Speed, rotate, mute, audio-only, and colour adjustments are all built in, and the preview shows the colour you will export.
+Every export setting is on one page: platform presets, format, quality, the save folder, file names, and joining cuts, with a summary of exactly what you will get, including a file size measured from a sample of your clip. Quality is the size you expect, 480p, 720p, 1080p, or the source size. Set the frame rate and the compression on their own, so a clip can drop to 10 fps without the picture getting rougher. Tune GIFs with color count, dither, palette, and loop controls, or export MP4s with hardware encoding when your GPU supports it. Reframe 16:9 into 9:16 for Shorts, Reels, and TikTok with a blurred-background fill instead of black bars. Speed, rotate, mute, audio-only, and color adjustments are all built in, and the preview shows the color you will export.
 
 More
 Record your screen straight into the editor. Choose from five looks, from a clean light Studio theme to Graphite dark. Free and open source. FFmpeg is included.
@@ -47,15 +47,20 @@ Record your screen straight into the editor. Choose from five looks, from a clea
 ### What's new in this version (Store field: "What's new in this version")
 
 User-facing changes only, no repo/doc housekeeping. Update this each
-release. For 1.9.2:
+release. For 1.10.0, which follows the 1.9.1 on the Store, so it also
+carries the main points of 1.9.2 and 1.9.3:
 
 ```
-- Typing in a caption no longer triggers shortcuts. With Num Lock on, an "s" no longer saves or opens Save As.
-- Pressing Play no longer opens a black console window, and pausing and playing quickly no longer closes the app.
-- Easier trimming: bold handles you can grab, the parts being cut are faded, the arrow keys step one frame, and the timeline says exactly what will be kept.
+- New: fit to a size. Pick "at most 10 MB" and every file comes out at or under it, with the frame size, frame rate and compression chosen to fit. The Discord presets use it, at Discord's current 10 MB and 50 MB limits.
+- New: set the resolution, frame rate and compression apart from Quality. Drop a clip to 10 fps without the picture getting rougher. Save the whole page as your own preset.
+- The finished export shows its real size and has Copy file, to paste straight into Discord or Slack.
+- Exports match the preview. Quality is the frame's short side (480p, 720p, 1080p, or the source size), so a 1080p clip at High comes out 1920x1080, and MP4s keep the source frame rate.
+- The size shown before you export is measured from a sample of your clip.
+- Captions start at a size that suits the video, and their outlines and shadows scale with it.
 - Everything happens in one window. Saving, exporting, setup and the shortcuts list no longer open popups.
-- Smoother preview and playback, 4K included, and every installed font now works for captions.
-- Many fixes to exports, projects, subtitle import and downloads.
+- Easier trimming: bold handles you can grab, the parts being cut are faded, and the arrow keys step exactly one frame.
+- Pressing Play no longer opens a black console window, and typing in a caption no longer triggers shortcuts.
+- About 85 more fixes to exports, joins, batch export, projects and screen recordings.
 ```
 
 ### Product features (Store field: "Product features", one per line)
@@ -72,16 +77,16 @@ Three clear steps, Import, Edit, Export, with all of editing on one screen
 Frame-accurate track timeline with a filmstrip and waveform
 Save multiple cuts, reorder them, and export separately or stitched together
 Captions with outline, shadow, bold, italic, and multiple lines
-Preview matches the exported frame exactly, colour included
+Preview matches the exported frame exactly, color included
 Motion-tracked captions that follow a moving subject across the frame
 One-click Auto-track, or set the caption's motion path by hand
 Whisper auto-captions and .srt / .vtt import
 Logo, watermark, and sticker overlays placed anywhere, or pasted from the clipboard
 Animated GIF, APNG, and WebP stickers that loop on the video
-GIF tuning with dither, palette, and loop controls
+Fit an export to a size limit, with resolution, frame rate and compression set apart from quality
 Hardware-encoded MP4 export with time remaining shown while it runs
 Reframe 16:9 to 9:16 for Shorts, Reels, and TikTok with a blurred-background fill
-Speed, rotate, mute, audio-only, and colour adjustment
+Speed, rotate, mute, audio-only, and color adjustment
 Exports named after the video, with a choice of naming styles
 Five looks: Studio, Graphite, Cream retro tech, Fallout, and Retro
 Runs fully offline, free and open source, no account, no watermark, FFmpeg included
