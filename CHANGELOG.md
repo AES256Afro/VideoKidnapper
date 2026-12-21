@@ -12,6 +12,7 @@ All notable changes to this project are documented here. The format is based on 
 - The macOS app reports its real version in Finder's Get Info; it said 0.0.0.
 
 ### Changed
+- The Export page lays the platform presets four across and spaces its sections closer, so it still fits the default window without scrolling now that it has two more menus.
 - Messages and labels use US spelling ("canceled", "Unrecognized") and no em or en dashes. Saved batch and export states keep the value `cancelled`.
 
 ### Security

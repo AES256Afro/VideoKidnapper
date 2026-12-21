@@ -191,6 +191,13 @@ def test_export_page_sets_the_overrides(clip):
         pump(0.2)
         assert ed.options.quality_overrides()["export_fps"] == 0
         assert page.quality_hint.cget("text") == preset_summary(ed.quality_var.get())
+
+        # The page is built to be read without scrolling at the default size.
+        from videokidnapper.config import WINDOW_SIZE
+        app.geometry(WINDOW_SIZE)
+        pump(0.4)
+        project = page.pages["project"]
+        assert project.winfo_reqheight() <= project._parent_canvas.winfo_height()
     finally:
         app.destroy()
 

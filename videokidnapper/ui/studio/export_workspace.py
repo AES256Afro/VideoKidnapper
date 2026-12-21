@@ -32,6 +32,9 @@ from videokidnapper.utils.file_open import open_path
 from videokidnapper.utils.time_format import seconds_to_hms
 
 FORMAT_SEGMENTS = ["MP4", "GIF", "MP3"]
+# Four across keeps the presets to four rows, which is what lets the whole
+# page fit the default window without scrolling.
+PLATFORM_COLUMNS = 4
 TRANSITION_DURATIONS = ["0.25s", "0.5s", "1s", "1.5s"]
 
 
@@ -109,7 +112,7 @@ class ExportWorkspace(ctk.CTkFrame):
                                       scrollbar_button_color=T.BG_HOVER,
                                       scrollbar_button_hover_color=T.BG_ACTIVE)
         grid = ctk.CTkFrame(page, fg_color="transparent")
-        grid.pack(fill="both", expand=True, padx=28, pady=24)
+        grid.pack(fill="both", expand=True, padx=28, pady=(20, 12))
         grid.grid_columnconfigure(0, weight=1, minsize=300)
         grid.grid_columnconfigure(1, weight=1, minsize=380)
         opts = self.editor.options
@@ -163,18 +166,19 @@ class ExportWorkspace(ctk.CTkFrame):
                 font=T.font(T.SIZE_SM), border_width=1,
                 command=lambda n=name: self.editor._apply_platform_preset(n),
             )
-            btn.grid(row=i // 3, column=i % 3, sticky="ew", padx=3, pady=3)
+            btn.grid(row=i // PLATFORM_COLUMNS, column=i % PLATFORM_COLUMNS,
+                     sticky="ew", padx=3, pady=3)
             self.platform_buttons[name] = btn
-        plat.grid_columnconfigure((0, 1, 2), weight=1, uniform="plat")
+        plat.grid_columnconfigure(tuple(range(PLATFORM_COLUMNS)), weight=1, uniform="plat")
 
-        C.section_label(how, "Format").pack(fill="x", padx=18, pady=(14, 6))
+        C.section_label(how, "Format").pack(fill="x", padx=18, pady=(10, 6))
         self.format_seg = C.segmented(how, FORMAT_SEGMENTS, command=self._format_picked,
                                       height=32)
         self.format_seg.pack(fill="x", padx=18)
         self.format_hint = C.hint(how, "", wrap=420)
         self.format_hint.pack(anchor="w", padx=18, pady=(4, 0))
 
-        C.section_label(how, "Quality").pack(fill="x", padx=18, pady=(14, 6))
+        C.section_label(how, "Quality").pack(fill="x", padx=18, pady=(10, 6))
         self.quality_seg = C.segmented(how, list(PRESETS.keys()), height=32,
                                        command=self.editor._on_quality_change)
         self.quality_seg.pack(fill="x", padx=18)
@@ -192,12 +196,12 @@ class ExportWorkspace(ctk.CTkFrame):
             cell = ctk.CTkFrame(fine, fg_color="transparent")
             cell.grid(row=0, column=col, sticky="ew", padx=(0, 6) if col == 0 else (6, 0))
             ctk.CTkLabel(cell, text=label, font=T.font(T.SIZE_SM),
-                         text_color=T.TEXT_MUTED, anchor="w").pack(fill="x")
+                         text_color=T.TEXT_MUTED, anchor="w").pack(side="left")
             C.option_menu(cell, [name for name, _v in choices], variable=var,
-                          command=self._quality_override_picked,
-                          ).pack(fill="x", pady=(2, 0))
+                          command=self._quality_override_picked, width=120,
+                          ).pack(side="left", fill="x", expand=True, padx=(8, 0))
 
-        C.section_label(how, "Save to").pack(fill="x", padx=18, pady=(14, 6))
+        C.section_label(how, "Save to").pack(fill="x", padx=18, pady=(10, 6))
         folder = ctk.CTkFrame(how, fg_color="transparent")
         folder.pack(fill="x", padx=18)
         C.entry(folder, textvariable=opts.output_folder_var, width=200,
@@ -209,7 +213,7 @@ class ExportWorkspace(ctk.CTkFrame):
                font=T.font(T.SIZE_SM, "bold"),
                command=self._open_folder).pack(side="left", padx=(4, 0))
 
-        C.section_label(how, "File names").pack(fill="x", padx=18, pady=(14, 6))
+        C.section_label(how, "File names").pack(fill="x", padx=18, pady=(10, 6))
         naming = ctk.CTkFrame(how, fg_color="transparent")
         naming.pack(fill="x", padx=18)
         C.option_menu(naming, [label for label, _fn in NAMING_STYLES.values()],
