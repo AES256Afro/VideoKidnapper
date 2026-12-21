@@ -25,4 +25,4 @@ VideoKidnapper does not redistribute FFmpeg in its source tree or Git history; u
 
 No proprietary assets are bundled in this repository.
 
-The screenshots in `assets/screenshots/` and `assets/store/`, and the demo GIF, show 10 seconds of *Big Buck Bunny*, © 2008 Blender Foundation (www.bigbuckbunny.org), used under the [Creative Commons Attribution 3.0](https://creativecommons.org/licenses/by/3.0/) licence. The clip itself is `scripts/demo/big-buck-bunny-10s.mp4`; see `scripts/demo/README.md`. It is used only to make those images and is not part of any build.
+The screenshots in `assets/screenshots/` and `assets/store/`, and the demo GIF, show 10 seconds of *Big Buck Bunny*, © 2008 Blender Foundation (www.bigbuckbunny.org), used under the [Creative Commons Attribution 3.0](https://creativecommons.org/licenses/by/3.0/) license. The clip itself is `scripts/demo/big-buck-bunny-10s.mp4`; see `scripts/demo/README.md`. It is used only to make those images and is not part of any build.

@@ -196,7 +196,7 @@ _MACHO_MAGICS = (b"\xcf\xfa\xed\xfe", b"\xca\xfe\xba\xbe")  # 64-bit, universal
 def _install_ffmpeg_macos(dest_dir, progress_cb=None):
     arch = _mac_arch()
     if arch is None:
-        return False, "Unrecognised Mac architecture; run `brew install ffmpeg`."
+        return False, "Unrecognized Mac architecture; run `brew install ffmpeg`."
     staged = {}
     try:
         dest_dir.mkdir(parents=True, exist_ok=True)
@@ -385,7 +385,7 @@ def pip_install_streaming(package, line_cb=None, user=True, upgrade=False, timeo
     """
     if getattr(sys, "frozen", False):
         return False, (
-            "pip is unavailable in the packaged app — Python packages are "
+            "pip is unavailable in the packaged app: Python packages are "
             "already bundled inside it. Only FFmpeg can need installing."
         )
     cmd = pip_command(package, user=user, upgrade=upgrade)
@@ -459,7 +459,7 @@ def install_missing(keys, line_cb=None, progress_cb=None):
         (installed if ok else failures).append(key if ok else (key, msg))
         if line_cb:
             line_cb(f"{'✓' if ok else '✗'} {key}"
-                    + ("" if ok else f" — {msg}"))
+                    + ("" if ok else f": {msg}"))
     if progress_cb:
         progress_cb(1.0, "Done")
     return installed, failures

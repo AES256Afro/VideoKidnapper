@@ -61,7 +61,7 @@
     <li><strong>Downloads you ask for.</strong> When you paste a link and press Download, yt-dlp connects to that site. There is no VideoKidnapper server in between; none exists.</li>
     <li><strong>Update check.</strong> When it starts, the app asks the public GitHub API whether a newer release exists. Nothing identifying is sent. To turn it off, set <code>"auto_update_check": false</code> in <code>~/.videokidnapper_settings.json</code>.</li>
     <li><strong>Installing an update (Windows Setup, winget and portable).</strong> When you press <strong>Restart to update</strong>, the new version is downloaded from the GitHub release and checked against its published SHA-256.</li>
-    <li><strong>Update compatibility.</strong> When you press it, the app asks PyPI for the latest yt-dlp version. pip and source installs then install it from PyPI.</li>
+    <li><strong>Update yt-dlp.</strong> When you press it, the app asks PyPI for the latest yt-dlp version. pip and source installs then install it from PyPI.</li>
     <li><strong>FFmpeg and missing components.</strong> Only after you approve it on the Setup page: FFmpeg from gyan.dev (Windows) or GitHub (macOS), checked against a SHA-256 digest, and missing Python packages from PyPI.</li>
     <li><strong>Captions from speech.</strong> Only in pip and source installs with the optional <code>faster-whisper</code> package: the Whisper model is downloaded from Hugging Face the first time you use it. Your audio is transcribed on your computer and never sent anywhere.</li>
     <li><strong>Share buttons.</strong> After an export, a share button opens that site's upload page in your browser. The file is copied to your clipboard, not uploaded by the app.</li>
@@ -69,7 +69,7 @@
   <p>The app makes no other connections. The source is <a href="https://github.com/AES256Afro/VideoKidnapper">public</a>, so this can be checked.</p>
 
   <h2>Third-party software</h2>
-  <p>The app includes or can use open-source projects such as FFmpeg, yt-dlp, CustomTkinter and Pillow, each under its own licence. In the way VideoKidnapper uses them, none of them sends data anywhere except as listed above.</p>
+  <p>The app includes or can use open-source projects such as FFmpeg, yt-dlp, CustomTkinter and Pillow, each under its own license. In the way VideoKidnapper uses them, none of them sends data anywhere except as listed above.</p>
 
   <h2>Changes to this policy</h2>
   <p>If the app's handling of data changes, this page and the <a href="https://github.com/AES256Afro/VideoKidnapper/blob/main/docs/PRIVACY.md">copy in the repository</a> are updated in the same release, and the changelog says so.</p>

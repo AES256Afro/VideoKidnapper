@@ -146,7 +146,7 @@ class ClipPage(ctk.CTkScrollableFrame):
         row2 = ctk.CTkFrame(sel, fg_color="transparent")
         row2.pack(fill="x", pady=(8, 0))
         editor.duration_label = ctk.CTkLabel(
-            row2, text="Length  —", font=T.font(T.SIZE_SM, mono=True),
+            row2, text="Length  -", font=T.font(T.SIZE_SM, mono=True),
             text_color=T.TEXT_MUTED,
         )
         editor.duration_label.pack(side="left")

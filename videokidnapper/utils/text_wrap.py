@@ -231,10 +231,4 @@ def wrap_layer_text(layer, text, font, frame_w):
     if budget <= 0:
         return text
 
-    def measure(s):
-        try:
-            return font.getlength(s)
-        except AttributeError:  # very old Pillow
-            return font.getsize(s)[0]
-
-    return wrap_text(text, measure, budget)
+    return wrap_text(text, font.getlength, budget)

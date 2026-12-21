@@ -33,12 +33,12 @@ Add text and images
 Captions with any installed font, outline, shadow, a background box, bold, italic and several lines. Long captions wrap to fit the frame. Import .srt and .vtt subtitle files. Make a caption follow a moving subject by dragging it along a path, or pick the subject and let the built-in tracker follow it. Add logos, watermarks and stickers, including animated GIF, APNG and WebP, each with its own size, opacity and timing, or paste a copied image. The preview shows the frame the export will produce, so what you place is where it ends up.
 
 Export it
-Presets for YouTube, Shorts, Instagram Reels, Posts and Stories, TikTok, X, Bluesky, Discord (8 MB and 25 MB), Slack and web embeds set the format, quality and frame shape in one click. Reframe 16:9 video to 9:16, 1:1, 4:5 or 3:4 by cropping the centre or by fitting it over a blurred copy of itself. Before you export, the app encodes three short samples of your clip and shows the measured file size, and the Discord presets warn when a file will be too big. Set the GIF dither, palette and loop count. MP4s use your graphics card's encoder when there is one. Adjust brightness, contrast, saturation and gamma; HDR phone video is converted to standard colour. Exports are named after the video.
+Presets for YouTube, Shorts, Instagram Reels, Posts and Stories, TikTok, X, Bluesky, Discord (8 MB and 25 MB), Slack and web embeds set the format, quality and frame shape in one click. Reframe 16:9 video to 9:16, 1:1, 4:5 or 3:4 by cropping the center or by fitting it over a blurred copy of itself. Before you export, the app encodes three short samples of your clip and shows the measured file size, and the Discord presets warn when a file will be too big. Set the GIF dither, palette and loop count. MP4s use your graphics card's encoder when there is one. Adjust brightness, contrast, saturation and gamma; HDR phone video is converted to standard color. Exports are named after the video.
 
 Keep your work
-Save a project with the video, the saved parts, captions, stickers and export settings. Unsaved work is recovered after a crash. Undo and redo, a history of your exports, and five colour themes.
+Save a project with the video, the saved parts, captions, stickers and export settings. Unsaved work is recovered after a crash. Undo and redo, a history of your exports, and five color themes.
 
-FFmpeg is included. VideoKidnapper is free and open source under the Apache 2.0 licence.
+FFmpeg is included. VideoKidnapper is free and open source under the Apache 2.0 license.
 ```
 
 ### What's new in this version (Store field: "What's new in this version")
@@ -75,11 +75,11 @@ Import .srt and .vtt subtitles
 Logos, watermarks and animated stickers, or paste a copied image
 The preview shows exactly the frame the export produces
 Presets for YouTube, Shorts, Reels, TikTok, X, Bluesky, Discord and Slack
-Reframe 16:9 to 9:16, 1:1, 4:5 or 3:4 with a centre crop or blurred fill
+Reframe 16:9 to 9:16, 1:1, 4:5 or 3:4 with a center crop or blurred fill
 File size measured before you export, with a warning for Discord limits
 GIF dither, palette and loop controls
 Hardware-encoded MP4 when your graphics card supports it
-Speed, rotate, crop, mute, audio-only and colour adjustment
+Speed, rotate, crop, mute, audio-only and color adjustment
 Projects with undo, redo and crash recovery
 Runs on your PC: no account, no upload, no watermark; FFmpeg included
 ```

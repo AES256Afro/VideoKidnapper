@@ -104,7 +104,7 @@ def test_clip_time_and_summary_read_naturally():
     assert clip_time(3723.46) == "1:02:03.5"
     assert "whole video" in selection_summary(0.0, 155.0, 155.0)
     text = selection_summary(115.0, 127.2, 155.0)
-    assert "1:55.0 – 2:07.2" in text and "12.2 s" in text
+    assert "1:55.0 to 2:07.2" in text and "12.2 s" in text
     assert "Open a video" in selection_summary(0, 0, 0)
 
 

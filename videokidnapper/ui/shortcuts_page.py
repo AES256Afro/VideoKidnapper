@@ -61,7 +61,7 @@ SHORTCUTS: dict[str, list[Shortcut]] = {
         Shortcut("Ctrl+S",          "Save project"),
         Shortcut("Ctrl+Shift+S",    "Save project as"),
         Shortcut("Ctrl+E",          "Export current trim"),
-        Shortcut("Ctrl+V",          "Paste — a video/GIF link opens Import from anywhere; a clipboard image becomes an overlay in Edit"),
+        Shortcut("Ctrl+V",          "Paste: a video/GIF link opens Import from anywhere; a clipboard image becomes an overlay in Edit"),
     ],
     "Help": [
         Shortcut("?",               "Show or hide this page"),

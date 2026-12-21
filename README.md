@@ -35,16 +35,16 @@ Free and open source (Apache-2.0). Windows, macOS and Linux.
 
 **Export it**
 - Presets for YouTube (1080p and Shorts), Instagram (Reel, Post, Story), TikTok, X, Bluesky, Discord (8 MB and 25 MB), Slack GIF and web embeds. A preset sets the format, quality and frame shape in one click.
-- Reframe 16:9 video to 9:16, 1:1, 4:5 or 3:4 by cropping the centre or by fitting it over a blurred copy of itself.
+- Reframe 16:9 video to 9:16, 1:1, 4:5 or 3:4 by cropping the center or by fitting it over a blurred copy of itself.
 - Before you export, the app encodes three short samples of your clip with your settings and shows the measured file size. With a Discord preset it warns when the file will be too big.
 - GIF options: dither method, palette, and how many times it loops.
 - MP4s use the graphics card's encoder (NVENC, Quick Sync, AMF or VideoToolbox) when there is one, and the software encoder otherwise.
-- Adjust brightness, contrast, saturation and gamma. HDR phone footage is converted to standard colour so it doesn't come out dark and grey.
+- Adjust brightness, contrast, saturation and gamma. HDR phone footage is converted to standard color so it doesn't come out dark and gray.
 - Exports are named after the video's title. After an export you can open it, show it in its folder, or copy it and open the upload page of the site you are posting to.
 
 **Keep your work**
 - Save a project (`.vidkid`) with the video, the parts you saved, captions, stickers and export settings. Unsaved work is recovered after a crash.
-- Undo and redo, a history of your exports, and five colour themes.
+- Undo and redo, a history of your exports, and five color themes.
 - A command-line mode for scripted exports, and a [plugin API](docs/PLUGINS.md).
 
 ## Download
@@ -56,7 +56,7 @@ Free and open source (Apache-2.0). Windows, macOS and Linux.
 | macOS 11 or later | `VideoKidnapper-<version>-macos-arm64.dmg` (Apple Silicon) or `-macos-x86_64.dmg` (Intel) from the [latest release](https://github.com/AES256Afro/VideoKidnapper/releases/latest), or Homebrew (below). Signed and notarized by Apple. | Included | Homebrew: `brew upgrade --cask videokidnapper`. DMG: the app links to the new release |
 | Linux (glibc 2.35 or later: Ubuntu 22.04, Debian 12, Fedora 36, Bazzite, SteamOS 3 and newer) | `VideoKidnapper-x86_64.AppImage` from the [latest release](https://github.com/AES256Afro/VideoKidnapper/releases/latest) | Included | The app links to the new release |
 | Ubuntu and Debian | The APT repository below, or the `.deb` from the latest release | Your distribution's `ffmpeg` package | `sudo apt upgrade` |
-| Anything with Python 3.9 or later | `pip install videokidnapper` | Install it yourself, or use the app's Setup page (Windows and macOS) | `pip install -U videokidnapper` |
+| Anything with Python 3.11 or later | `pip install videokidnapper` | Install it yourself, or use the app's Setup page (Windows and macOS) | `pip install -U videokidnapper` |
 
 **Homebrew** (macOS). The [cask](https://github.com/AES256Afro/homebrew-tap) picks the build for your Mac and follows new releases:
 
@@ -108,15 +108,15 @@ The preview is in the middle, the settings for whatever you selected are on the 
 
 ### Captions
 
-![A two-line caption selected, with its font, size, colour, outline and position settings open](assets/screenshots/studio_text.png)
+![A two-line caption selected, with its font, size, color, outline and position settings open](assets/screenshots/studio_text.png)
 
-Each caption is a clip on the **Text** row of the timeline. Pick a style (Subtitle, Caption, Title, Watermark) or set font, size, colour, outline, shadow and box yourself. The preview draws captions the same way the export does, including line breaks and wrapping.
+Each caption is a clip on the **Text** row of the timeline. Pick a style (Subtitle, Caption, Title, Watermark) or set font, size, color, outline, shadow and box yourself. The preview draws captions the same way the export does, including line breaks and wrapping.
 
 ### Captions that follow a subject
 
 ![Three frames from an exported clip: a caption reading "this guy" stays above the bunny's head as it walks toward the camera](assets/screenshots/motion_track.png)
 
-Turn on **Record a motion path** and drag the caption at a few points in the clip, or put it on the subject and choose **Follow an object from here**. These three frames are from an exported file. The tracker uses OpenCV, which the Store, Windows, macOS and AppImage builds include.
+Turn on **Motion path** and drag the caption at a few points in the clip, or put it on the subject and choose **Follow an object**. These three frames are from an exported file. The tracker uses OpenCV, which the Store, Windows, macOS and AppImage builds include.
 
 ### Export
 
@@ -134,7 +134,7 @@ Paste a link, open a file, record the screen, or reopen a recent project.
 
 Quality sets the size of the frame's shorter side. A video is never scaled up.
 
-| Quality | Frame | MP4 frame rate | GIF frame rate | GIF colours |
+| Quality | Frame | MP4 frame rate | GIF frame rate | GIF colors |
 |---|---|---|---|---|
 | Low | 480p | Source, up to 24 fps | 10 fps | 64 |
 | Medium | 720p | Source, up to 30 fps | 15 fps | 128 |
@@ -179,7 +179,7 @@ The app connects to the internet only for these:
 
 - Downloading a video from a link you paste, through yt-dlp.
 - Checking GitHub for a newer release when it starts. To stop this, set `"auto_update_check": false` in `~/.videokidnapper_settings.json`.
-- Checking PyPI for a newer yt-dlp when you choose **Update compatibility** (pip and source installs then install it with pip).
+- Checking PyPI for a newer yt-dlp when you choose **Update yt-dlp** (pip and source installs then install it with pip).
 - Downloading FFmpeg (from gyan.dev on Windows, from GitHub on macOS), only after you approve it on the Setup page.
 - Downloading a Whisper model from Hugging Face the first time you make captions from speech.
 
@@ -187,7 +187,7 @@ There is no telemetry or account. Settings and export history are stored in your
 
 ## Run from source
 
-Python 3.9 to 3.14.
+Python 3.11 to 3.14.
 
 ```bash
 git clone https://github.com/AES256Afro/VideoKidnapper.git
@@ -206,8 +206,8 @@ Built with [CustomTkinter](https://github.com/TomSchimansky/CustomTkinter), [Pil
 
 VideoKidnapper is for trimming and re-encoding video you have the right to use. Downloading from YouTube, Instagram, X, Reddit, Bluesky, Facebook and other sites may break their terms of service, and re-posting content you don't own may break copyright law. Checking that is your responsibility. A cookie file or browser login gives access to your accounts: don't share it. The software comes with no warranty; see [LICENSE](LICENSE).
 
-## Licence
+## License
 
 [Apache License 2.0](LICENSE). Releases up to and including `v1.0.0` were published under GPL-3.0 and remain available under it.
 
-The Microsoft Store, macOS and AppImage builds include a GPL build of FFmpeg, whose source is available from its publisher. Third-party licences are listed in [NOTICE.md](NOTICE.md).
+The Microsoft Store, macOS and AppImage builds include a GPL build of FFmpeg, whose source is available from its publisher. Third-party licenses are listed in [NOTICE.md](NOTICE.md).

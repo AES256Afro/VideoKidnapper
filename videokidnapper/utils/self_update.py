@@ -150,7 +150,7 @@ def download(asset, dest_dir=None, progress=None, cancel=None,
         with opener(req, timeout=_DOWNLOAD_TIMEOUT_S) as resp, open(part, "wb") as out:
             while True:
                 if cancel is not None and cancel.is_set():
-                    raise UpdateCancelled("Download cancelled.")
+                    raise UpdateCancelled("Download canceled.")
                 chunk = resp.read(_CHUNK)
                 if not chunk:
                     break

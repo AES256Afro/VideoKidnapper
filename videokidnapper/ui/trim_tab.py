@@ -105,7 +105,7 @@ def selection_summary(start, end, duration):
         return "  Open a video to trim it  "
     if start <= 0.001 and end >= duration - 0.001:
         return f"  Keeping the whole video  ·  {clip_time(duration)}  "
-    return (f"  Keeping {clip_time(start)} – {clip_time(end)}"
+    return (f"  Keeping {clip_time(start)} to {clip_time(end)}"
             f"  ·  {max(0.0, end - start):.1f} s  ")
 
 
@@ -831,7 +831,7 @@ class TrimTab(ctk.CTkFrame):
         t = self.player.current_time
         if self.text_layers.maybe_record_keyframe(index, t, source_x, source_y):
             self._notify(
-                f"Keyframe at {t:.2f}s — scrub and drag again to extend the path",
+                f"Keyframe at {t:.2f}s. Scrub and drag again to extend the path",
                 "success",
             )
         else:
@@ -1096,7 +1096,7 @@ class TrimTab(ctk.CTkFrame):
             kfs = state["result"] or []
             if len(kfs) < 2:
                 self._notify(
-                    "Tracker lost the target immediately — try a more "
+                    "Tracker lost the target immediately. Try a more "
                     "distinct spot", "warn")
                 return
             # The tracker works in source pixels; captions live in the
@@ -1129,7 +1129,7 @@ class TrimTab(ctk.CTkFrame):
                 self.source_title = title
             self.source_url = url
             if platform:
-                self._notify(f"Kidnapped from {platform} — trim away", "success")
+                self._notify(f"Kidnapped from {platform}. Trim away", "success")
 
         self._load_path(path, then=loaded)
 
@@ -1654,7 +1654,7 @@ class TrimTab(ctk.CTkFrame):
         self._record_cancel = cancel
         if self.record_panel is not None:
             self.record_panel.set_recording(seconds)
-        self._notify(f"Recording {seconds}s — window will minimize...", "info")
+        self._notify(f"Recording {seconds}s. The window will minimize...", "info")
         # The window gets out of the way so the recording shows what's
         # behind it. There is deliberately no floating Stop button: the
         # recording ends by itself after the chosen time, and bringing
@@ -2551,7 +2551,7 @@ class TrimTab(ctk.CTkFrame):
                 def progress_cb(p, i=i):
                     prog = ((i - 1) + p) / len(ranges)
                     self._post(dialog.update_progress, prog,
-                               f"Clip {i}/{len(ranges)} — encoding {fmt}...")
+                               f"Clip {i}/{len(ranges)}: encoding {fmt}...")
                 take_failure_advice()   # nothing left over from before
                 try:
                     if audio_only:
@@ -2582,7 +2582,7 @@ class TrimTab(ctk.CTkFrame):
                             Path(result).unlink()
                         except OSError:
                             pass
-                        self._post(failed, f"Clip {i} came out empty — check "
+                        self._post(failed, f"Clip {i} came out empty. Check "
                                            "that it lies inside the video")
                         return
                     if result:
@@ -2595,7 +2595,7 @@ class TrimTab(ctk.CTkFrame):
                         reason = take_failure_advice()
                         self._post(failed,
                                    f"Clip {i} failed. {reason}" if reason
-                                   else f"Clip {i} failed — aborting",
+                                   else f"Clip {i} failed. Stopping",
                                    f"Export failed on clip {i}")
                         return
                 except Exception as e:
@@ -2666,7 +2666,7 @@ class TrimTab(ctk.CTkFrame):
 
         def stopped():
             if dialog.winfo_exists():
-                dialog.export_failed("Cancelled")
+                dialog.export_failed("Canceled")
             self._notify("Export stopped", "warn")
 
         def finished(final_path, saved=(), join_failed=False):
@@ -2686,8 +2686,8 @@ class TrimTab(ctk.CTkFrame):
                 else:
                     self._notify(f"Exported {len(ranges)} clip(s)", "success")
             else:
-                dialog.export_failed("Cancelled")
-                self._notify("Export cancelled", "warn")
+                dialog.export_failed("Canceled")
+                self._notify("Export canceled", "warn")
 
         self._export_cancel = dialog.cancel_event
         measuring = getattr(self, "_measure_cancel", None)

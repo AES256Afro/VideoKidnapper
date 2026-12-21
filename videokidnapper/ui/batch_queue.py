@@ -177,7 +177,7 @@ class BatchPanel(ctk.CTkFrame):
 
         for row in self._rows:
             if self._cancel.is_set():
-                self.after(0, self._set_row, row, "Cancelled", T.TEXT_DIM)
+                self.after(0, self._set_row, row, "Canceled", T.TEXT_DIM)
                 continue
 
             self.after(0, self._set_row, row, "Downloading...", T.ACCENT)
@@ -189,7 +189,7 @@ class BatchPanel(ctk.CTkFrame):
                 # Download all stayed disabled until a restart.
                 result = {"path": None, "error": str(exc) or type(exc).__name__}
             if self._cancel.is_set():
-                self.after(0, self._set_row, row, "Cancelled", T.TEXT_DIM)
+                self.after(0, self._set_row, row, "Canceled", T.TEXT_DIM)
                 continue
             if result.get("error"):
                 msg = result["error"][:40]

@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """Make assets/screenshots/motion_track.png from a real export.
 
-Runs the app's own object tracker ("Follow an object from here") on the
+Runs the app's own object tracker ("Follow an object") on the
 bunny's face in the demo clip, exports the shot with a caption on that
 path, and stacks three frames of the exported file. The image therefore
 shows what the export produces, not a mock-up.

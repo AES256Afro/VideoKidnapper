@@ -6,7 +6,7 @@ of *Big Buck Bunny*, re-encoded to 1920x1080, 30 fps, H.264 with stereo
 AAC.
 
 - Film: Big Buck Bunny, © 2008 Blender Foundation, www.bigbuckbunny.org
-- Licence: Creative Commons Attribution 3.0 (CC BY 3.0),
+- License: Creative Commons Attribution 3.0 (CC BY 3.0),
   https://creativecommons.org/licenses/by/3.0/
 - Source: the 1080p transcode of `File:Big_Buck_Bunny_4K.webm` on
   Wikimedia Commons.

@@ -519,7 +519,7 @@ def test_cancel_stops_a_download(root, download_bar):
     assert bar.cancel_btn.cget("state") == "normal"
     bar.cancel_download()
     _run_until(root, lambda: not bar.busy())
-    assert bar.status_label.cget("text") == "Download cancelled"
+    assert bar.status_label.cget("text") == "Download canceled"
     assert bar.download_btn.cget("state") == "normal"
     assert bar.cancel_btn.cget("state") == "disabled"
 

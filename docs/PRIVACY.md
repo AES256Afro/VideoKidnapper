@@ -21,7 +21,7 @@ Only for these, each listed with what it connects to:
 - **Downloads you ask for.** When you paste a link and press Download, yt-dlp connects to that site. There is no VideoKidnapper server in between; none exists.
 - **Update check.** When it starts, the app asks the public GitHub API whether a newer release exists. Nothing identifying is sent. To turn it off, set `"auto_update_check": false` in `~/.videokidnapper_settings.json`.
 - **Installing an update (Windows Setup, winget and portable).** When you press **Restart to update**, the new version is downloaded from the GitHub release and checked against its published SHA-256.
-- **Update compatibility.** When you press it, the app asks PyPI for the latest yt-dlp version. pip and source installs then install it from PyPI.
+- **Update yt-dlp.** When you press it, the app asks PyPI for the latest yt-dlp version. pip and source installs then install it from PyPI.
 - **FFmpeg and missing components.** Only after you approve it on the Setup page: FFmpeg from gyan.dev (Windows) or GitHub (macOS), checked against a SHA-256 digest, and missing Python packages from PyPI.
 - **Captions from speech.** Only in pip and source installs with the optional `faster-whisper` package: the Whisper model is downloaded from Hugging Face the first time you use it. Your audio is transcribed on your computer and never sent anywhere.
 - **Share buttons.** After an export, a share button opens that site's upload page in your browser. The file is copied to your clipboard, not uploaded by the app.
@@ -30,7 +30,7 @@ The app makes no other connections. The source is public, so this can be checked
 
 ## Third-party software
 
-The app includes or can use open-source projects such as FFmpeg, yt-dlp, CustomTkinter and Pillow, each under its own licence (see [NOTICE.md](../NOTICE.md)). In the way VideoKidnapper uses them, none of them sends data anywhere except as listed above.
+The app includes or can use open-source projects such as FFmpeg, yt-dlp, CustomTkinter and Pillow, each under its own license (see [NOTICE.md](../NOTICE.md)). In the way VideoKidnapper uses them, none of them sends data anywhere except as listed above.
 
 ## Changes to this policy
 

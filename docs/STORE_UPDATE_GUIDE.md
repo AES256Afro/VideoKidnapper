@@ -43,7 +43,7 @@ Still in each English listing, under **Screenshots**.
 3. Order them 01 to 06 (drag to reorder). The first is the hero shot.
 
 The footage in them is *Big Buck Bunny* (Blender Foundation, CC BY 3.0); the
-images that show it carry the credit line the licence asks for. There is no
+images that show it carry the credit line the license asks for. There is no
 setup-screen image: the Store build includes FFmpeg, so Store users never
 see that screen.
 

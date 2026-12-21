@@ -5,9 +5,9 @@
 
 The Microsoft Store wants a fixed size; the guide standardises on
 1920x1080. Captures come out at the app's own window size, so each one
-is centred on a 1920x1080 canvas filled with the active theme's base
-colour rather than stretched: a scaled-up Tk window looks blurry, and
-a letterbox in the theme colour reads as intentional.
+is centered on a 1920x1080 canvas filled with the active theme's base
+color rather than stretched: a scaled-up Tk window looks blurry, and
+a letterbox in the theme color reads as intentional.
 
 Images that show the demo footage carry its CC BY credit in the bottom
 margin. The motion-tracking image is laid out differently: the three

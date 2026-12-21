@@ -107,7 +107,7 @@ def test_real_app_plays_pauses_and_closes(tmp_path, monkeypatch):
         assert abs(ed.playhead - 2.0) < 1e-6
         ed._seek(4.0)
         app._shortcut(E(widget=app), "keyboard_mark_out")
-        assert "0:01.0 – 0:04.0" in ed.keep_label.cget("text")
+        assert "0:01.0 to 0:04.0" in ed.keep_label.cget("text")
 
         # Play: sound decoder starts hidden, frames arrive, playhead moves.
         ed._seek(1.0)
