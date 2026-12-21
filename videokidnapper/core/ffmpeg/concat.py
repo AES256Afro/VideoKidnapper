@@ -22,7 +22,7 @@ import os
 import subprocess
 import threading
 
-from videokidnapper.config import PRESETS
+from videokidnapper.config import PRESETS, effective_preset
 from videokidnapper.core.ffmpeg.color import OUTPUT_COLOR_ARGS, TAG_WORKING_FILTER
 from videokidnapper.core.ffmpeg._internals import (
     _encoder_preference, _encoder_quality_args, _get_ffmpeg, _get_ffprobe,
@@ -258,7 +258,8 @@ def concat_clips_with_transition(
         )
 
     encoder = pick_video_encoder(_encoder_preference(preset_name, options))
-    crf = PRESETS[preset_name]["video_crf"] if preset_name in PRESETS else 20
+    crf = (effective_preset(preset_name, options)["video_crf"]
+           if preset_name in PRESETS else 20)
     q_args = _encoder_quality_args(encoder, crf)
 
     cmd = [_get_ffmpeg(), "-y", "-hide_banner", "-loglevel", "error"]

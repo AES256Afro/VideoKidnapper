@@ -974,6 +974,7 @@ class TrimTab(ctk.CTkFrame):
         self.format_var.set(preset["format"])
         settings.set("format", preset["format"])
         self.export_options.set_aspect(preset["aspect"])
+        self.export_options.reset_quality_overrides()
         self._update_size_estimate()
         self._mark_project_dirty()
         self._notify(f"Applied preset: {name}", "info")
@@ -1323,6 +1324,7 @@ class TrimTab(ctk.CTkFrame):
             self.video_info.get("height", 0),
             audio_only=audio_only,
             source_fps=self.video_info.get("fps"),
+            options=opts,
         )
         # The formula only knows the frame size; a sample encoded the way
         # the export will be replaces it once measured.
