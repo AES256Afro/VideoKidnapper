@@ -6,6 +6,7 @@ All notable changes to this project are documented here. The format is based on 
 
 ### Added
 - **Homebrew cask.** `brew tap aes256afro/tap`, `brew trust --cask aes256afro/tap/videokidnapper`, `brew install --cask videokidnapper` installs the notarized DMG for your Mac. The cask follows new releases on its own.
+- **Frame rate and compression apart from Quality.** The Export page has a Frame rate menu (5 to 60 fps) and a Compression menu (CRF 15 to 34) under Quality, and GIF colors under More options. Each one replaces that number of the Quality preset and leaves the rest, so a clip can drop to 10 fps without the picture being compressed harder. The size estimate, project files and Batch files follow them; picking a platform preset resets them. On the command line: `--fps` and `--crf`.
 
 ### Fixed
 - The macOS app reports its real version in Finder's Get Info; it said 0.0.0.

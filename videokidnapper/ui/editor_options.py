@@ -73,6 +73,37 @@ GIF_LOOP_LABEL_TO_KEY = dict(GIF_LOOP_CHOICES)
 GIF_LOOP_KEY_TO_LABEL = {k: label for label, k in GIF_LOOP_CHOICES}
 
 
+# Overrides of one number of the Quality preset each (see
+# config.effective_preset): label ↔ value, 0 = what the preset says.
+FROM_QUALITY = "From quality"
+FPS_CHOICES = [(FROM_QUALITY, 0)] + [
+    (f"{n} fps", n) for n in (60, 30, 24, 20, 15, 12, 10, 8, 5)]
+# libx264's CRF scale: lower keeps more detail and makes a bigger file.
+# About 6 steps halve the size.
+CRF_CHOICES = [
+    (FROM_QUALITY,          0),
+    ("Lightest (CRF 15)",  15),
+    ("Light (CRF 18)",     18),
+    ("CRF 20",             20),
+    ("Medium (CRF 23)",    23),
+    ("CRF 26",             26),
+    ("Heavy (CRF 28)",     28),
+    ("CRF 30",             30),
+    ("Heaviest (CRF 34)",  34),
+]
+GIF_COLOR_CHOICES = [(FROM_QUALITY, 0)] + [
+    (f"{n} colors", n) for n in (256, 128, 64, 32, 16)]
+
+
+def _override_label(choices, value):
+    """The label for a stored override; a hand-edited value between two
+    choices shows as the nearest one, anything unusable as the preset."""
+    value = coerce_int(value, 0)
+    if value <= 0:
+        return FROM_QUALITY
+    return min(choices[1:], key=lambda c: abs(c[1] - value))[0]
+
+
 def gif_loop_flag(plays):
     """The GIF muxer's ``-loop`` value for a play count.
 
@@ -246,6 +277,12 @@ class EditorOptions:
             value=_choice(ASPECT_FILL_KEY_TO_LABEL,
                           settings.get("aspect_fill_mode", "crop"), ASPECT_FILL_CHOICES[0][0]),
         )
+        self.fps_var = ctk.StringVar(
+            value=_override_label(FPS_CHOICES, settings.get("export_fps", 0)))
+        self.crf_var = ctk.StringVar(
+            value=_override_label(CRF_CHOICES, settings.get("export_crf", 0)))
+        self.gif_colors_var = ctk.StringVar(
+            value=_override_label(GIF_COLOR_CHOICES, settings.get("export_gif_colors", 0)))
 
         if autosave:
             for var in self.all_vars():
@@ -260,8 +297,28 @@ class EditorOptions:
             self.brightness_var, self.contrast_var, self.saturation_var,
             self.gamma_var, self.transition_var, self.transition_duration_var,
             self.gif_dither_var, self.gif_stats_var, self.gif_loop_var,
-            self.aspect_fill_var,
+            self.aspect_fill_var, self.fps_var, self.crf_var, self.gif_colors_var,
         )
+
+    def quality_overrides(self):
+        """The preset numbers set by hand; 0 follows the Quality preset."""
+        return {
+            "export_fps":        dict(FPS_CHOICES).get(self.fps_var.get(), 0),
+            "export_crf":        dict(CRF_CHOICES).get(self.crf_var.get(), 0),
+            "export_gif_colors": dict(GIF_COLOR_CHOICES).get(self.gif_colors_var.get(), 0),
+        }
+
+    def reset_quality_overrides(self):
+        """Back to what the Quality preset says, as a platform preset
+        expects when it picks a quality."""
+        self._suspend = True
+        try:
+            for var in (self.fps_var, self.crf_var, self.gif_colors_var):
+                var.set(FROM_QUALITY)
+        finally:
+            self._suspend = False
+        self.save()
+        self._notify()
 
     def color_vars(self):
         """``(settings key, label, neutral value, var)`` per color slider."""
@@ -329,6 +386,7 @@ class EditorOptions:
                 GIF_LOOP_LABEL_TO_KEY.get(self.gif_loop_var.get(), 0),
             "aspect_fill_mode":
                 ASPECT_FILL_LABEL_TO_KEY.get(self.aspect_fill_var.get(), "crop"),
+            **self.quality_overrides(),
         }
 
     def save(self):
@@ -370,6 +428,8 @@ class EditorOptions:
             # _assemble_video_filters when an aspect preset is active.
             "aspect_fill_mode":
                 ASPECT_FILL_LABEL_TO_KEY.get(self.aspect_fill_var.get(), "crop"),
+            # Consumed by config.effective_preset.
+            **self.quality_overrides(),
         }
 
     def apply_options(self, data):
@@ -413,6 +473,10 @@ class EditorOptions:
                 ASPECT_FILL_KEY_TO_LABEL,
                 data.get("aspect_fill_mode", "crop"), ASPECT_FILL_CHOICES[0][0],
             ))
+            self.fps_var.set(_override_label(FPS_CHOICES, data.get("export_fps", 0)))
+            self.crf_var.set(_override_label(CRF_CHOICES, data.get("export_crf", 0)))
+            self.gif_colors_var.set(
+                _override_label(GIF_COLOR_CHOICES, data.get("export_gif_colors", 0)))
         finally:
             self._suspend = False
         self.save()

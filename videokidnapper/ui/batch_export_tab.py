@@ -59,7 +59,6 @@ _ROW_PLATFORM_CHOICES = [PLATFORM_INHERIT] + [
     p for p in PLATFORM_CHOICES if p != "Custom"
 ]
 BATCH_FORMATS = ["MP4", "MP3"]
-QUALITY_DETAIL = {name: preset_summary(name) for name in PRESETS}
 # Column widths shared by the header and every row so they line up.
 _COL_PLATFORM = 156
 _COL_STATUS = 190
@@ -102,6 +101,8 @@ def inherited_lines(opts: dict, color: str) -> list[str]:
     ]
     if opts.get("mute"):
         lines.append("Sound: muted")
+    if opts.get("export_crf"):
+        lines.append(f"Compression: CRF {opts['export_crf']} (set in Export)")
     return lines
 
 
@@ -332,13 +333,23 @@ class BatchExportTab(ctk.CTkFrame):
 
     def _quality_changed(self, value):
         settings.set("batch_quality", value)
-        self.quality_hint.configure(text=QUALITY_DETAIL.get(value, ""))
+        self._refresh_quality_hint()
+
+    def _refresh_quality_hint(self):
+        """The rates the batch will use: the Export page's frame rate,
+        compression and GIF colors apply here too (see batch_options)."""
+        value = self.quality_var.get()
+        self.quality_hint.configure(
+            text=preset_summary(value, self.export_options.quality_overrides())
+            if value in PRESETS else "")
 
     def _format_changed(self, value):
         settings.set("batch_format", value)
         self._replan()
 
     def _on_options_changed(self):
+        if hasattr(self, "quality_hint") and self.winfo_exists():
+            self._refresh_quality_hint()
         # Any Edit option fires this; only "Save to" moves the outputs.
         if self._output_dir() != self._planned_dir:
             self._replan()

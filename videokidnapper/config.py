@@ -36,6 +36,54 @@ PRESETS: Dict[str, Preset] = {
 }
 
 
+# Export options that replace one number of the Quality preset each, so
+# the frame rate can drop without the picture being compressed harder
+# (and the other way round). 0 or missing means "what the preset says".
+FPS_RANGE = (1, 60)
+CRF_RANGE = (10, 40)
+GIF_COLOR_RANGE = (2, 256)
+
+
+def _override(options: object, key: str, bounds: Tuple[int, int]) -> int:
+    """A user-set override clamped to ``bounds``, or 0 for none.
+
+    Settings and project files are hand-editable JSON, so the value can
+    be anything.
+    """
+    value = options.get(key) if isinstance(options, dict) else None
+    if isinstance(value, bool) or not isinstance(value, (int, float, str)):
+        return 0
+    try:
+        number = int(float(value))
+    except (ValueError, OverflowError):
+        return 0
+    if number <= 0:
+        return 0
+    return max(bounds[0], min(bounds[1], number))
+
+
+def effective_preset(name: str, options: object = None) -> Preset:
+    """The preset ``name`` with the export's own overrides applied.
+
+    ``export_fps`` sets the GIF rate and the MP4 cap, ``export_crf`` the
+    MP4 compression, ``export_gif_colors`` the GIF palette size.
+    """
+    preset: Preset = dict(PRESETS[name])  # type: ignore[assignment]
+    fps = _override(options, "export_fps", FPS_RANGE)
+    if fps:
+        preset["video_fps"] = fps
+        # A GIF frame lasts a whole number of 1/100 s, so 60 fps is
+        # written as 50 and plays slow.
+        preset["gif_fps"] = min(fps, 50)
+    crf = _override(options, "export_crf", CRF_RANGE)
+    if crf:
+        preset["video_crf"] = crf
+    colors = _override(options, "export_gif_colors", GIF_COLOR_RANGE)
+    if colors:
+        preset["gif_colors"] = colors
+    return preset
+
+
 def fit_short_side(width: int, height: int,
                    short_side: Optional[int]) -> Tuple[int, int]:
     """``(w, h)`` after scaling so the shorter side is at most ``short_side``.
@@ -68,9 +116,12 @@ def export_fps(preset: "str | Preset", source_fps: object = None) -> float:
     return fps if 0 < fps <= cap else cap
 
 
-def preset_summary(name: str) -> str:
-    """One line for the Quality hint: "720p · MP4 up to 30 fps · GIF 15 fps"."""
-    p = PRESETS[name]
+def preset_summary(name: str, options: object = None) -> str:
+    """One line for the Quality hint: "720p · MP4 up to 30 fps · GIF 15 fps".
+
+    With ``options`` the rates are the ones the export will use.
+    """
+    p = effective_preset(name, options)
     size = f"{p['short_side']}p" if p["short_side"] else "Source size"
     return f"{size} · MP4 up to {p['video_fps']} fps · GIF {p['gif_fps']} fps"
 

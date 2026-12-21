@@ -20,7 +20,7 @@ codes).
 import subprocess
 from pathlib import Path
 
-from videokidnapper.config import PRESETS, export_fps
+from videokidnapper.config import effective_preset, export_fps
 from videokidnapper.core.ffmpeg._internals import (
     _encoder_preference, _encoder_quality_args, _get_ffmpeg,
     _log_ffmpeg_failure, _mkstemp_path, _parse_progress, _run_kwargs,
@@ -126,9 +126,9 @@ def trim_to_video(input_path, start, end, preset_name, output_path,
                   text_layers=None, image_layers=None,
                   progress_callback=None, cancel_event=None,
                   options=None):
-    preset = PRESETS[preset_name]
     info = get_video_info(input_path)
     options = options or {}
+    preset = effective_preset(preset_name, options)
 
     audio_only = bool(options.get("audio_only"))
     mute_audio = bool(options.get("mute"))
@@ -310,9 +310,9 @@ def trim_to_gif(input_path, start, end, preset_name, output_path,
                 text_layers=None, image_layers=None,
                 progress_callback=None, cancel_event=None,
                 options=None):
-    preset = PRESETS[preset_name]
     info = get_video_info(input_path)
     options = options or {}
+    preset = effective_preset(preset_name, options)
     speed = coerce_speed(options.get("speed", 1.0))
     out_duration = _output_duration(start, end, speed)
 
@@ -483,7 +483,7 @@ def trim_to_gif(input_path, start, end, preset_name, output_path,
 
 def frames_to_video(frame_dir, fps, preset_name, output_path,
                     progress_callback=None, cancel_event=None):
-    preset = PRESETS[preset_name]
+    preset = effective_preset(preset_name)
     frame_dir = Path(frame_dir)
     frames = sorted(frame_dir.glob("frame_*.png"))
     if not frames:
@@ -533,7 +533,7 @@ def frames_to_video(frame_dir, fps, preset_name, output_path,
 def frames_to_gif(frame_dir, fps, preset_name, output_path,
                   progress_callback=None, cancel_event=None,
                   options=None):
-    preset = PRESETS[preset_name]
+    preset = effective_preset(preset_name, options)
     frame_dir = Path(frame_dir)
     frames = sorted(frame_dir.glob("frame_*.png"))
     if not frames:
