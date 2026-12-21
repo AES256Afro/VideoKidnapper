@@ -197,7 +197,11 @@ def test_export_page_sets_the_overrides(clip):
         app.geometry(WINDOW_SIZE)
         pump(0.4)
         project = page.pages["project"]
-        assert project.winfo_reqheight() <= project._parent_canvas.winfo_height()
+        # A small screen (CI runners) clamps the window, so work out the room
+        # the page would have at the default height from what surrounds it.
+        around = app.winfo_height() - project._parent_canvas.winfo_height()
+        default_height = int(WINDOW_SIZE.split("x")[1])
+        assert project.winfo_reqheight() <= default_height - around
     finally:
         app.destroy()
 
