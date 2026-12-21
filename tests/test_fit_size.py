@@ -293,6 +293,7 @@ def test_export_page_fits_to_a_size_and_saves_a_preset(busy_clip):
         assert "at most 10 MB" in page.summary_label.cget("text")
         assert "chosen to fit" in page.summary_label.cget("text")
         assert page.fine_menus["Compression"].cget("state") == "disabled"
+        assert app.quick_export_btn.cget("text").endswith("MP4 10 MB")
 
         # A typed limit, and a resolution set by hand is kept.
         page.target_entry.insert(0, "2.5 mb")

@@ -358,8 +358,10 @@ class App(ctk.CTk):
     def _refresh_quick_export(self):
         editor = self.trim_tab
         fmt = "MP3" if editor.options.audio_only_var.get() else editor.format_var.get()
-        look = (f"Quick export  ·  {fmt} {editor.quality_var.get()}",
-                bool(editor.video_path))
+        # With a size limit the quality is not what decides the export.
+        limit = 0 if fmt == "MP3" else editor.options.target_mb()
+        how = f"{limit:g} MB" if limit else editor.quality_var.get()
+        look = (f"Quick export  ·  {fmt} {how}", bool(editor.video_path))
         # Called on every step of a trim drag or colour slider; a rebuild
         # of this button costs about 75 ms, so skip it when nothing changed.
         if look == getattr(self, "_quick_export_look", None):
