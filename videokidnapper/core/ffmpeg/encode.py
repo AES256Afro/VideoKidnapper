@@ -20,9 +20,10 @@ codes).
 import subprocess
 from pathlib import Path
 
-from videokidnapper.config import PRESETS, export_fps
+from videokidnapper.config import effective_preset, export_fps
+from videokidnapper.core import fit_size
 from videokidnapper.core.ffmpeg._internals import (
-    _encoder_preference, _encoder_quality_args, _get_ffmpeg,
+    _bitrate_args, _encoder_preference, _encoder_quality_args, _fit_kbps, _get_ffmpeg,
     _log_ffmpeg_failure, _mkstemp_path, _parse_progress, _run_kwargs,
     pick_video_encoder, was_cancelled,
 )
@@ -126,9 +127,15 @@ def trim_to_video(input_path, start, end, preset_name, output_path,
                   text_layers=None, image_layers=None,
                   progress_callback=None, cancel_event=None,
                   options=None):
-    preset = PRESETS[preset_name]
-    info = get_video_info(input_path)
     options = options or {}
+    if fit_size.target_bytes(options) and not options.get("audio_only"):
+        return fit_size.run_fit(
+            trim_to_video, input_path, start, end, preset_name, output_path,
+            fmt="MP4", options=options, text_layers=text_layers,
+            image_layers=image_layers, progress_callback=progress_callback,
+            cancel_event=cancel_event)
+    info = get_video_info(input_path)
+    preset = effective_preset(preset_name, options)
 
     audio_only = bool(options.get("audio_only"))
     mute_audio = bool(options.get("mute"))
@@ -187,7 +194,9 @@ def trim_to_video(input_path, start, end, preset_name, output_path,
     # make the encoder refuse the whole export.
     even_size = _build_even_size(preset_name, info, options)
 
-    encoder = pick_video_encoder(_encoder_preference(preset_name, options))
+    fit_kbps = _fit_kbps(options)
+    encoder = "libx264" if fit_kbps else pick_video_encoder(
+        _encoder_preference(preset_name, options))
     cmd = [
         _get_ffmpeg(), "-y",
         "-ss", _ts(start),
@@ -224,7 +233,8 @@ def trim_to_video(input_path, start, end, preset_name, output_path,
         "-r", _video_rate(preset, info.get("fps")),
         "-c:v", encoder,
     ]
-    cmd += _encoder_quality_args(encoder, preset["video_crf"])
+    cmd += (_bitrate_args(fit_kbps, fit_size.CAPPED_CRF) if fit_kbps
+            else _encoder_quality_args(encoder, preset["video_crf"]))
     # 8-bit BT.709 limited range, stated explicitly: plays everywhere,
     # and no player has to guess the colour from the frame size.
     cmd += list(OUTPUT_COLOR_ARGS)
@@ -310,9 +320,15 @@ def trim_to_gif(input_path, start, end, preset_name, output_path,
                 text_layers=None, image_layers=None,
                 progress_callback=None, cancel_event=None,
                 options=None):
-    preset = PRESETS[preset_name]
-    info = get_video_info(input_path)
     options = options or {}
+    if fit_size.target_bytes(options):
+        return fit_size.run_fit(
+            trim_to_gif, input_path, start, end, preset_name, output_path,
+            fmt="GIF", options=options, text_layers=text_layers,
+            image_layers=image_layers, progress_callback=progress_callback,
+            cancel_event=cancel_event)
+    info = get_video_info(input_path)
+    preset = effective_preset(preset_name, options)
     speed = coerce_speed(options.get("speed", 1.0))
     out_duration = _output_duration(start, end, speed)
 
@@ -339,6 +355,9 @@ def trim_to_gif(input_path, start, end, preset_name, output_path,
             # Force libx264 for the intermediate — the final GIF is
             # palette-reduced anyway, so HW encoder speed > quality.
             mp4_options["hw_encoder"] = "off"
+            # A fitted GIF's plan has no bitrate; one left in the options
+            # by a caller would starve the intermediate.
+            mp4_options.pop("export_video_kbps", None)
             result = trim_to_video(
                 str(input_path), start, end, preset_name, str(intermediate),
                 text_layers=text_layers,
@@ -483,7 +502,7 @@ def trim_to_gif(input_path, start, end, preset_name, output_path,
 
 def frames_to_video(frame_dir, fps, preset_name, output_path,
                     progress_callback=None, cancel_event=None):
-    preset = PRESETS[preset_name]
+    preset = effective_preset(preset_name)
     frame_dir = Path(frame_dir)
     frames = sorted(frame_dir.glob("frame_*.png"))
     if not frames:
@@ -533,7 +552,7 @@ def frames_to_video(frame_dir, fps, preset_name, output_path,
 def frames_to_gif(frame_dir, fps, preset_name, output_path,
                   progress_callback=None, cancel_event=None,
                   options=None):
-    preset = PRESETS[preset_name]
+    preset = effective_preset(preset_name, options)
     frame_dir = Path(frame_dir)
     frames = sorted(frame_dir.glob("frame_*.png"))
     if not frames:

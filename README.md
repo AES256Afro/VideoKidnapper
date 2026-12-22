@@ -34,13 +34,15 @@ Free and open source (Apache-2.0). Windows, macOS and Linux.
 - The preview shows the frame the export will produce, so what you place is where it ends up.
 
 **Export it**
-- Presets for YouTube (1080p and Shorts), Instagram (Reel, Post, Story), TikTok, X, Bluesky, Discord (8 MB and 25 MB), Slack GIF and web embeds. A preset sets the format, quality and frame shape in one click.
+- Presets for YouTube (1080p and Shorts), Instagram (Reel, Post, Story), TikTok, X, Bluesky, Discord (10 MB, and 50 MB for Nitro), Slack GIF and web embeds. A preset sets the format, quality and frame shape in one click. **Save as a preset** keeps the whole page under your own name, up to 8.
+- **Fit to a size**: pick 8, 10, 25 or 50 MB, or type a number, and each file comes out at or under it. The app picks the frame size, frame rate and bitrate, checks the file it made, and encodes again smaller if it is over. A Resolution or Frame rate you set by hand is kept. The Discord presets use it. A very long or busy GIF can still miss a small limit at the smallest settings; the result says so.
+- Set the resolution, frame rate, compression and GIF colors apart from Quality, for example a clip at 10 fps without a rougher picture.
 - Reframe 16:9 video to 9:16, 1:1, 4:5 or 3:4 by cropping the center or by fitting it over a blurred copy of itself.
-- Before you export, the app encodes three short samples of your clip with your settings and shows the measured file size. With a Discord preset it warns when the file will be too big.
+- Before you export, the app encodes three short samples of your clip with your settings and shows the measured file size.
 - GIF options: dither method, palette, and how many times it loops.
 - MP4s use the graphics card's encoder (NVENC, Quick Sync, AMF or VideoToolbox) when there is one, and the software encoder otherwise.
 - Adjust brightness, contrast, saturation and gamma. HDR phone footage is converted to standard color so it doesn't come out dark and gray.
-- Exports are named after the video's title. After an export you can open it, show it in its folder, or copy it and open the upload page of the site you are posting to.
+- Exports are named after the video's title. After an export the page shows each file's real size and whether it is inside the limit. You can open the file, show it in its folder, **Copy file** to paste it into Discord or Slack, or open the upload page of the site you are posting to.
 
 **Keep your work**
 - Save a project (`.vidkid`) with the video, the parts you saved, captions, stickers and export settings. Unsaved work is recovered after a crash.
@@ -120,9 +122,9 @@ Turn on **Motion path** and drag the caption at a few points in the clip, or put
 
 ### Export
 
-![The Export page: what will be exported, platform presets, format, quality, the save folder and the measured size](assets/screenshots/studio_export.png)
+![The Export page with the Discord (10 MB) preset fitting two files to a size limit](assets/screenshots/studio_export.png)
 
-Every export setting is on this page. **You'll get** shows the format, quality, number of files and measured size before you start. `Ctrl+E` exports with these settings from anywhere in the app. **Batch files** applies one set of settings to many local files, and **History** lists your recent exports.
+Every export setting is on this page: what to export, the platform preset, format, a quality or a size limit to fit, the folder and the file names. **You'll get** shows the format, quality, number of files and measured size before you start. `Ctrl+E` exports with these settings from anywhere in the app. **Batch files** applies one set of settings to many local files, and **History** lists your recent exports.
 
 ### Import
 
@@ -141,7 +143,9 @@ Quality sets the size of the frame's shorter side. A video is never scaled up.
 | High | 1080p | Source, up to 60 fps | 24 fps | 256 |
 | Ultra | Source size | Source, up to 60 fps | 30 fps | 256 |
 
-A 1920x1080 clip at Medium exports at 1280x720; a 1080x1920 phone video at Medium exports at 720x1280.
+A 1920x1080 clip at Medium exports at 1280x720; a 1080x1920 phone video at Medium exports at 720x1280. MP4s use compression (CRF) 28, 23, 18 and 15 from Low to Ultra.
+
+Resolution, Frame rate, Compression and GIF colors on the Export page each override one of these numbers and leave the rest of the preset alone (CLI: `--height`, `--fps`, `--crf`). Fit to a size (`--max-mb`) chooses them for you and always encodes MP4 in software (libx264), so the bitrate cap holds.
 
 ## Keyboard shortcuts
 
@@ -171,7 +175,7 @@ videokidnapper --url "https://youtu.be/..." --start 10 --end 25 --format GIF --q
 videokidnapper --file clip.mp4 --start 3 --end 8 --audio-only
 ```
 
-Options: `--url`, `--file`, `--start`, `--end`, `--out`, `--format {MP4,GIF}`, `--quality {Low,Medium,High,Ultra}`, `--speed`, `--rotate {0,90,180,270}`, `--mute`, `--audio-only`, `--aspect {Source,1:1,9:16,16:9,4:5,3:4}`, `--hw {auto,off}`. From a clone, use `python main.py` in place of `videokidnapper`.
+Options: `--url`, `--file`, `--start`, `--end`, `--out`, `--format {MP4,GIF}`, `--quality {Low,Medium,High,Ultra}`, `--fps`, `--crf`, `--height`, `--max-mb`, `--speed`, `--rotate {0,90,180,270}`, `--mute`, `--audio-only`, `--aspect {Source,1:1,9:16,16:9,4:5,3:4}`, `--hw {auto,off}`. From a clone, use `python main.py` in place of `videokidnapper`.
 
 ## What goes over the network
 

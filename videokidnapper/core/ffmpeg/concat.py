@@ -22,11 +22,12 @@ import os
 import subprocess
 import threading
 
-from videokidnapper.config import PRESETS
+from videokidnapper.config import PRESETS, effective_preset
 from videokidnapper.core.ffmpeg.color import OUTPUT_COLOR_ARGS, TAG_WORKING_FILTER
 from videokidnapper.core.ffmpeg._internals import (
     _encoder_preference, _encoder_quality_args, _get_ffmpeg, _get_ffprobe,
     _mkstemp_path, _run_kwargs, pick_video_encoder,
+    _bitrate_args, _fit_kbps,
 )
 from videokidnapper.core.ffmpeg.probe import get_video_info
 
@@ -258,8 +259,14 @@ def concat_clips_with_transition(
         )
 
     encoder = pick_video_encoder(_encoder_preference(preset_name, options))
-    crf = PRESETS[preset_name]["video_crf"] if preset_name in PRESETS else 20
+    crf = (effective_preset(preset_name, options)["video_crf"]
+           if preset_name in PRESETS else 20)
     q_args = _encoder_quality_args(encoder, crf)
+    fit_kbps = _fit_kbps(options)
+    if fit_kbps:
+        # A join fitted to a size: the parts were, so the re-encode
+        # that adds the transitions has to hold the same rate.
+        encoder, q_args = "libx264", _bitrate_args(fit_kbps, 18)
 
     cmd = [_get_ffmpeg(), "-y", "-hide_banner", "-loglevel", "error"]
     for p in input_paths:

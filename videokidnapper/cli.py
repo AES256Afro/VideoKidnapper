@@ -13,6 +13,8 @@ import argparse
 import sys
 from pathlib import Path
 
+from videokidnapper.config import CRF_RANGE, FPS_RANGE
+
 # Legacy Windows consoles decode stdout as cp1252, which can't encode
 # characters like "→" in progress lines — print() then raises
 # UnicodeEncodeError and kills the CLI job (found via the MSIX
@@ -101,6 +103,10 @@ def _cli_main(args):
         "aspect_preset": args.aspect,
         "hw_encoder":    args.hw,
         "text_fade":     0.0,
+        "export_fps":    args.fps,
+        "export_crf":    args.crf,
+        "export_short_side": args.height,
+        "export_target_mb":  args.max_mb,
     }
 
     print(f"Encoding {start} to {end} s → {out} ...", flush=True)
@@ -152,6 +158,20 @@ def _parse_args(argv):
     p.add_argument("--format", default="MP4", choices=["MP4", "GIF", "mp4", "gif"])
     p.add_argument("--quality", default="Medium",
                    choices=["Low", "Medium", "High", "Ultra"])
+    p.add_argument("--fps", type=int, default=0, choices=range(0, FPS_RANGE[1] + 1),
+                   metavar="N", help="Frame rate instead of the quality's own "
+                   f"(up to {FPS_RANGE[1]}; an MP4 never goes above its source)")
+    p.add_argument("--crf", type=int, default=0,
+                   choices=[0, *range(CRF_RANGE[0], CRF_RANGE[1] + 1)], metavar="N",
+                   help="MP4 compression instead of the quality's own "
+                   f"({CRF_RANGE[0]} to {CRF_RANGE[1]}; higher is smaller and rougher)")
+    p.add_argument("--height", type=int, default=0, metavar="N",
+                   help="The frame's shorter side instead of the quality's own, "
+                   "as in 720 for 720p (never scaled up)")
+    p.add_argument("--max-mb", dest="max_mb", type=float, default=0, metavar="N",
+                   help="Fit the file to at most N megabytes: the frame size, "
+                   "frame rate and compression are chosen to fit, except "
+                   "--height and --fps when given")
     p.add_argument("--speed",  type=float, default=1.0)
     p.add_argument("--rotate", type=int, default=0, choices=[0, 90, 180, 270])
     p.add_argument("--mute",   action="store_true")

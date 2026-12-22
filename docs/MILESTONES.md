@@ -360,8 +360,11 @@ known.
 - **Exit:** karaoke-style caption demo in the README GIF; every new
   expression builder has a parity test vs. preview math.
 
-### M7 — v2.1.x: Target-size GIF export — P2 / L
+### M7 — v2.1.x: Target-size GIF export — P2 / L (released in 1.10.0)
 
+- Shipped as Fit to a size for MP4 and GIF (`core/fit_size.py`). Not met
+  from the exit line: the steps are not shown while it encodes, and fitted
+  MP4s land 15 to 30% under the limit on the test clip.
 - ROADMAP 3.5: iterative quality ladder to hit "under 8 MB for Discord";
   platform presets carry size budgets.
 - **Exit:** reference clips converge in ≤2 attempts; ladder steps visible in
@@ -502,8 +505,8 @@ is kept outside the repo.
 ### M22: v1.9.4, export accuracy part two (P1 / M)
 
 - Done in 1.9.3: the size estimate is measured from a short sample encode,
-  so it covers Speed (B9/F5), captions, stickers and the encoder. Still to
-  do: Discord presets use the current limits (F18).
+  so it covers Speed (B9/F5), captions, stickers and the encoder. Done in
+  1.10.0: Discord presets use the current limits, 10 and 50 MB (F18).
 - Stickers can be scaled above their pixel size, relative to the frame
   (F8/U13).
 - Join step reports progress instead of sitting at 99% (Q4); the result
@@ -595,7 +598,8 @@ TikTok and YouTube is expected to do.
   rolling auto-captions on import (each line currently appears twice).
 - Presets that fit the platform: X and Bluesky keep a vertical clip's
   shape, Instagram Post uses 4:5, and X warns past its length limit.
-- Copy the exported file to the clipboard for Discord and Slack.
+- Done in 1.10.0: copy the exported file to the clipboard for Discord and
+  Slack (Copy file on the finished-export card).
 - Small editing tools people reach for: blur or pixelate a region, audio
   fade in and out, save the current frame as an image, join saved ranges
   into one GIF, and say when a post held several videos.

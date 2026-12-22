@@ -214,10 +214,8 @@ def shot_studio_export():
     editor._apply_selection(1.2, 4.2)
     editor._queue_range()
     editor._apply_selection(4.4, 9.8)
-    editor._apply_platform_preset("TikTok")
-    # Blur fill, the usual Shorts look: the whole picture over a blurred
-    # copy. The preset's centre crop would keep a third of a 16:9 clip.
-    editor.options.aspect_fill_var.set("Blur fill")
+    # Discord's 10 MB preset shows fit to a size, new in 1.10.0.
+    editor._apply_platform_preset("Discord (10 MB)")
     app.show_workspace("export")
     pump(app, 0.4)
     grab(app, "studio_export.png")

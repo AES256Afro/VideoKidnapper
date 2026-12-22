@@ -49,10 +49,18 @@ def test_instagram_post_is_square():
     assert get_preset("Instagram Post")["aspect"] == "1:1"
 
 
-def test_discord_8mb_uses_low_quality():
-    # The 8 MB free-tier cap only fits cleanly at Low; higher tiers
-    # regularly overshoot even for short clips.
-    assert get_preset("Discord (8 MB)")["quality"] == "Low"
+def test_discord_presets_carry_their_upload_limit():
+    # The export is fitted to the limit, so the quality is only what
+    # the page falls back to when the limit is switched off.
+    assert get_preset("Discord (10 MB)")["target_mb"] == 10
+    assert get_preset("Discord Nitro (50 MB)")["target_mb"] == 50
+    assert "target_mb" not in get_preset("YouTube 1080p")
+
+
+def test_old_discord_names_still_resolve():
+    # Saved settings, projects and batch rows from before the rename.
+    assert get_preset("Discord (8 MB)") is get_preset("Discord (10 MB)")
+    assert get_preset("Discord (25 MB)") is get_preset("Discord (10 MB)")
 
 
 def test_slack_uses_gif():
@@ -67,10 +75,10 @@ def test_discord_presets_warn_when_the_clip_is_too_big():
     from videokidnapper.ui.platform_presets import size_warning
 
     mb = 1024 * 1024
-    assert size_warning("Discord (8 MB)", 14 * mb) == (
-        "Probably over Discord's 8 MB limit. Choose a shorter part or a lower quality.")
-    assert size_warning("Discord (8 MB)", 7 * mb) is None
-    assert "25 MB" in size_warning("Discord (25 MB)", 30 * mb)
+    assert size_warning("Discord (10 MB)", 14 * mb) == (
+        "Probably over Discord's 10 MB limit. Choose a shorter part or a lower quality.")
+    assert size_warning("Discord (10 MB)", 7 * mb) is None
+    assert "50 MB" in size_warning("Discord Nitro (50 MB)", 60 * mb)
     assert size_warning("YouTube 1080p", 900 * mb) is None
     assert size_warning("Custom", 900 * mb) is None
-    assert size_warning("Discord (8 MB)", 0) is None
+    assert size_warning("Discord (10 MB)", 0) is None

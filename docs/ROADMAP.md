@@ -199,7 +199,12 @@ The signature social GIF effect. `reverse` filter for reverse; ping-pong via
 `reverse` buffers all frames, so gate it to short ranges (warn above ~10s at preset
 fps). Add Forward / Reverse / Boomerang to the GIF options group.
 
-### 3.5 Target-file-size export — P2 / L
+### 3.5 Target-file-size export — P2 / L (shipped in 1.10.0)
+
+Shipped as Fit to a size on the Export page, in Batch and as `--max-mb`,
+for MP4 as well as GIF. The Discord presets set 10 and 50 MB. The text
+below is the original plan; the ladder steps are not shown in the progress
+view.
 
 "Make it fit under 8 MB for Discord" is the GIF user's #1 practical problem. Iterative
 approach: encode, check size, and if over budget walk down a quality ladder (reduce

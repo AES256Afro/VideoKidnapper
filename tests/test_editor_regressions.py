@@ -385,7 +385,7 @@ class _Dialog:
     def update_progress(self, *_a):
         pass
 
-    def export_complete(self, path):
+    def export_complete(self, path, **_kwargs):
         self.done = path
 
     def export_failed(self, message):

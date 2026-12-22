@@ -73,6 +73,52 @@ GIF_LOOP_LABEL_TO_KEY = dict(GIF_LOOP_CHOICES)
 GIF_LOOP_KEY_TO_LABEL = {k: label for label, k in GIF_LOOP_CHOICES}
 
 
+# Overrides of one number of the Quality preset each (see
+# config.effective_preset): label ↔ value, 0 = what the preset says.
+# "Auto" is what the Quality preset says, or with a size limit set, what
+# fits (core.fit_size).
+FROM_QUALITY = "Auto"
+RESOLUTION_CHOICES = [(FROM_QUALITY, 0)] + [
+    (f"{n}p", n) for n in (2160, 1440, 1080, 720, 480, 360, 240)]
+# The size limits offered as one click; any other is typed.
+TARGET_MB_CHOICES = (8, 10, 25, 50)
+DEFAULT_TARGET_MB = 10
+FPS_CHOICES = [(FROM_QUALITY, 0)] + [
+    (f"{n} fps", n) for n in (60, 30, 24, 20, 15, 12, 10, 8, 5)]
+# libx264's CRF scale: lower keeps more detail and makes a bigger file.
+# About 6 steps halve the size.
+CRF_CHOICES = [
+    (FROM_QUALITY,          0),
+    ("Lightest (CRF 15)",  15),
+    ("Light (CRF 18)",     18),
+    ("CRF 20",             20),
+    ("Medium (CRF 23)",    23),
+    ("CRF 26",             26),
+    ("Heavy (CRF 28)",     28),
+    ("CRF 30",             30),
+    ("Heaviest (CRF 34)",  34),
+]
+GIF_COLOR_CHOICES = [(FROM_QUALITY, 0)] + [
+    (f"{n} colors", n) for n in (256, 128, 64, 32, 16)]
+
+
+def _override_label(choices, value):
+    """The label for a stored override; a hand-edited value between two
+    choices shows as the nearest one, anything unusable as the preset."""
+    value = coerce_int(value, 0)
+    if value <= 0:
+        return FROM_QUALITY
+    return min(choices[1:], key=lambda c: abs(c[1] - value))[0]
+
+
+def _target_mb(value):
+    """A stored size limit as megabytes, 0 for none or nonsense."""
+    from videokidnapper.core.fit_size import MB, target_bytes
+
+    size = target_bytes({"export_target_mb": value})
+    return round(size / MB, 2) if size else 0.0
+
+
 def gif_loop_flag(plays):
     """The GIF muxer's ``-loop`` value for a play count.
 
@@ -246,6 +292,17 @@ class EditorOptions:
             value=_choice(ASPECT_FILL_KEY_TO_LABEL,
                           settings.get("aspect_fill_mode", "crop"), ASPECT_FILL_CHOICES[0][0]),
         )
+        self.fps_var = ctk.StringVar(
+            value=_override_label(FPS_CHOICES, settings.get("export_fps", 0)))
+        self.crf_var = ctk.StringVar(
+            value=_override_label(CRF_CHOICES, settings.get("export_crf", 0)))
+        self.gif_colors_var = ctk.StringVar(
+            value=_override_label(GIF_COLOR_CHOICES, settings.get("export_gif_colors", 0)))
+        self.res_var = ctk.StringVar(
+            value=_override_label(RESOLUTION_CHOICES, settings.get("export_short_side", 0)))
+        # "Each file at most N MB"; 0 exports at the Quality preset.
+        self.target_mb_var = ctk.DoubleVar(
+            value=_target_mb(settings.get("export_target_mb", 0)))
 
         if autosave:
             for var in self.all_vars():
@@ -260,8 +317,62 @@ class EditorOptions:
             self.brightness_var, self.contrast_var, self.saturation_var,
             self.gamma_var, self.transition_var, self.transition_duration_var,
             self.gif_dither_var, self.gif_stats_var, self.gif_loop_var,
-            self.aspect_fill_var,
+            self.aspect_fill_var, self.fps_var, self.crf_var, self.gif_colors_var,
+            self.res_var, self.target_mb_var,
         )
+
+    def quality_overrides(self):
+        """The preset numbers set by hand; 0 follows the Quality preset."""
+        return {
+            "export_fps":        dict(FPS_CHOICES).get(self.fps_var.get(), 0),
+            "export_crf":        dict(CRF_CHOICES).get(self.crf_var.get(), 0),
+            "export_gif_colors": dict(GIF_COLOR_CHOICES).get(self.gif_colors_var.get(), 0),
+            "export_short_side": dict(RESOLUTION_CHOICES).get(self.res_var.get(), 0),
+            "export_target_mb":  self.target_mb(),
+        }
+
+    def target_mb(self):
+        """The size limit in megabytes; 0 when exporting at a quality."""
+        try:
+            return _target_mb(self.target_mb_var.get())
+        except Exception:
+            return 0.0
+
+    def set_target_mb(self, value):
+        self.target_mb_var.set(_target_mb(value))
+
+    def apply_preset_extras(self, preset):
+        """What a platform or saved preset sets beyond quality, format and
+        frame shape: its size limit, and for a saved one the overrides."""
+        self._suspend = True
+        try:
+            self.target_mb_var.set(_target_mb(preset.get("target_mb", 0)))
+            if "audio_only" in preset:
+                self.audio_only_var.set(bool(preset["audio_only"]))
+            for key, choices, var in (
+                ("export_fps", FPS_CHOICES, self.fps_var),
+                ("export_crf", CRF_CHOICES, self.crf_var),
+                ("export_gif_colors", GIF_COLOR_CHOICES, self.gif_colors_var),
+                ("export_short_side", RESOLUTION_CHOICES, self.res_var),
+            ):
+                if key in preset:
+                    var.set(_override_label(choices, preset[key]))
+        finally:
+            self._suspend = False
+        self.save()
+        self._notify()
+
+    def reset_quality_overrides(self):
+        """Back to what the Quality preset says, as a platform preset
+        expects when it picks a quality."""
+        self._suspend = True
+        try:
+            for var in (self.fps_var, self.crf_var, self.gif_colors_var, self.res_var):
+                var.set(FROM_QUALITY)
+        finally:
+            self._suspend = False
+        self.save()
+        self._notify()
 
     def color_vars(self):
         """``(settings key, label, neutral value, var)`` per color slider."""
@@ -329,6 +440,7 @@ class EditorOptions:
                 GIF_LOOP_LABEL_TO_KEY.get(self.gif_loop_var.get(), 0),
             "aspect_fill_mode":
                 ASPECT_FILL_LABEL_TO_KEY.get(self.aspect_fill_var.get(), "crop"),
+            **self.quality_overrides(),
         }
 
     def save(self):
@@ -370,6 +482,8 @@ class EditorOptions:
             # _assemble_video_filters when an aspect preset is active.
             "aspect_fill_mode":
                 ASPECT_FILL_LABEL_TO_KEY.get(self.aspect_fill_var.get(), "crop"),
+            # Consumed by config.effective_preset.
+            **self.quality_overrides(),
         }
 
     def apply_options(self, data):
@@ -413,6 +527,13 @@ class EditorOptions:
                 ASPECT_FILL_KEY_TO_LABEL,
                 data.get("aspect_fill_mode", "crop"), ASPECT_FILL_CHOICES[0][0],
             ))
+            self.fps_var.set(_override_label(FPS_CHOICES, data.get("export_fps", 0)))
+            self.crf_var.set(_override_label(CRF_CHOICES, data.get("export_crf", 0)))
+            self.gif_colors_var.set(
+                _override_label(GIF_COLOR_CHOICES, data.get("export_gif_colors", 0)))
+            self.res_var.set(
+                _override_label(RESOLUTION_CHOICES, data.get("export_short_side", 0)))
+            self.target_mb_var.set(_target_mb(data.get("export_target_mb", 0)))
         finally:
             self._suspend = False
         self.save()

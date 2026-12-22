@@ -10,23 +10,24 @@ so the constants below are fitted to the middle of real footage.
 
 from typing import Tuple
 
-from videokidnapper.config import PRESETS, export_fps, fit_short_side
+from videokidnapper.config import effective_preset, export_fps, fit_short_side
 
 
 def _scaled_resolution(
     preset_name: str, input_width: int, input_height: int,
+    options: object = None,
 ) -> Tuple[int, int]:
     """Return ``(w, h)`` after preset scaling, preserving aspect ratio."""
     return fit_short_side(input_width, input_height,
-                          PRESETS[preset_name]["short_side"])
+                          effective_preset(preset_name, options)["short_side"])
 
 
 def estimate_gif_bytes(
     duration_s: float, preset_name: str,
-    input_width: int, input_height: int,
+    input_width: int, input_height: int, options: object = None,
 ) -> int:
-    preset = PRESETS[preset_name]
-    w, h = _scaled_resolution(preset_name, input_width, input_height)
+    preset = effective_preset(preset_name, options)
+    w, h = _scaled_resolution(preset_name, input_width, input_height, options)
     fps = preset["gif_fps"]
     frames = duration_s * fps
     # Bayer-dithered frames of real footage (phone, screen, social clips,
@@ -39,12 +40,13 @@ def estimate_gif_bytes(
 def estimate_mp4_bytes(
     duration_s: float, preset_name: str,
     input_width: int, input_height: int, source_fps: object = None,
+    options: object = None,
 ) -> int:
-    preset = PRESETS[preset_name]
-    w, h = _scaled_resolution(preset_name, input_width, input_height)
+    preset = effective_preset(preset_name, options)
+    w, h = _scaled_resolution(preset_name, input_width, input_height, options)
     # The rate the export uses; the cap alone doubled a 30 fps clip's
     # estimate at High and set off the Discord warning for nothing.
-    fps = export_fps(preset_name, source_fps)
+    fps = export_fps(preset, source_fps)
     crf = preset["video_crf"]
     # Bits per pixel halve for every 6 CRF steps. The constant is the
     # median of real footage through libx264 and VideoToolbox
@@ -63,15 +65,17 @@ def estimate_bytes(
     duration_s: float, preset_name: str, fmt: str,
     input_width: int, input_height: int,
     audio_only: bool = False, source_fps: object = None,
+    options: object = None,
 ) -> int:
     if duration_s <= 0:
         return 0
     if audio_only:
         return estimate_mp3_bytes(duration_s)
     if fmt.upper() == "GIF":
-        return estimate_gif_bytes(duration_s, preset_name, input_width, input_height)
+        return estimate_gif_bytes(duration_s, preset_name, input_width, input_height,
+                                  options)
     return estimate_mp4_bytes(duration_s, preset_name, input_width, input_height,
-                              source_fps)
+                              source_fps, options)
 
 
 def human_bytes(n: int) -> str:

@@ -4,8 +4,17 @@ All notable changes to this project are documented here. The format is based on 
 
 ## [Unreleased]
 
+## [1.10.0] - 2026-12-21
+
+> An export that fits where it is going: pick "at most 10 MB" and the app works out the rest, and the frame rate, compression and resolution can each be set on their own.
+
 ### Added
+- **Fit to a size.** The last Quality choice on the Export page is "Fit to a size": pick 8, 10, 25 or 50 MB, or type a number, and each exported file comes out at or under it. The app chooses the frame size, frame rate and bitrate that fit; a Resolution or Frame rate you set by hand is kept and the rest gives way. The file is checked after encoding and encoded again smaller if it is over, which is what makes a GIF hold the limit. A joined export shares one limit. On the command line: `--max-mb`. Fitted exports use the software encoder.
+- **Resolution on its own.** A Resolution menu (240p to 2160p) beside Frame rate and Compression replaces the Quality preset's frame size and nothing else. It never scales up. On the command line: `--height`.
+- **Your own presets.** "Save as a preset" in the Made for grid keeps the page as it stands under a name: format, quality or size limit, frame shape, resolution, frame rate, compression and GIF colors. Up to 8, named in place, removed with one click.
+- **The finished export says what it made.** Real file sizes read back from the files, whether each one is inside the size limit, and Copy file, which puts the file itself on the clipboard to paste into Discord or Slack (macOS copies the file now too, not its path).
 - **Homebrew cask.** `brew tap aes256afro/tap`, `brew trust --cask aes256afro/tap/videokidnapper`, `brew install --cask videokidnapper` installs the notarized DMG for your Mac. The cask follows new releases on its own.
+- **Frame rate and compression apart from Quality.** The Export page has a Frame rate menu (5 to 60 fps) and a Compression menu (CRF 15 to 34) under Quality, and GIF colors under More options. Each one replaces that number of the Quality preset and leaves the rest, so a clip can drop to 10 fps without the picture being compressed harder. The size estimate, project files and Batch files follow them; picking a platform preset resets them. On the command line: `--fps` and `--crf`.
 
 ### Changed
 
@@ -16,6 +25,9 @@ All notable changes to this project are documented here. The format is based on 
 - The macOS app reports its real version in Finder's Get Info; it said 0.0.0.
 
 ### Changed
+- **Discord presets follow Discord's current limits.** "Discord (8 MB)" and "Discord (25 MB)" are now "Discord (10 MB)" and "Discord Nitro (50 MB)", and they fit the export to the limit; before, they only picked a quality, so a long clip still came out too big to upload. Saved settings, projects and batch rows with the old names open as the 10 MB preset. A Batch row's platform sets its size limit too.
+- The override menus say "Auto" where they said "From quality", since with a size limit Auto means "what fits".
+- The Export page lays the platform presets four across and spaces its sections closer, so it still fits the default window without scrolling now that it has two more menus.
 - Messages and labels use US spelling ("canceled", "Unrecognized") and no em or en dashes. Saved batch and export states keep the value `cancelled`.
 
 ### Security

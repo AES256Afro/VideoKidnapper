@@ -49,7 +49,8 @@ from videokidnapper.core.screen_capture import record_screen
 from videokidnapper.ui import theme as T
 from videokidnapper.ui.editor_options import EditorOptions
 from videokidnapper.ui.image_layers import SUPPORTED_IMAGE_EXTS, ImageLayersPanel
-from videokidnapper.ui.platform_presets import PLATFORM_CHOICES, get_preset
+from videokidnapper.core import fit_size
+from videokidnapper.ui.platform_presets import RENAMED, get_preset
 from videokidnapper.ui.studio import controls as C
 from videokidnapper.ui.studio.icons import glyph, icon_button, icon_font
 from videokidnapper.ui.studio.inspector import Inspector
@@ -207,6 +208,9 @@ class TrimTab(ctk.CTkFrame):
         self.selected_image_index = None
         self.size_estimate_text = ""
         self.size_estimate_bytes = 0
+        # The settings a size limit works out to (core.fit_size.plan_fit),
+        # None when exporting at a quality.
+        self.fit_plan = None
         # Measured sizes, bytes per source second, by what the export
         # would encode (see _estimate_key).
         self._measured_rates = {}
@@ -281,7 +285,8 @@ class TrimTab(ctk.CTkFrame):
         self.export_options = self.options
         self.options.add_listener(self._on_export_options_changed)
 
-        self.platform_var = ctk.StringVar(value=settings.get("platform_preset", "Custom"))
+        stored = str(settings.get("platform_preset", "Custom"))
+        self.platform_var = ctk.StringVar(value=RENAMED.get(stored, stored))
         self.quality_var = ctk.StringVar(value=settings.get("quality", "Medium"))
         self.format_var = ctk.StringVar(value=settings.get("format", "GIF"))
 
@@ -974,6 +979,10 @@ class TrimTab(ctk.CTkFrame):
         self.format_var.set(preset["format"])
         settings.set("format", preset["format"])
         self.export_options.set_aspect(preset["aspect"])
+        self.export_options.reset_quality_overrides()
+        # A preset with an upload limit fits the export to it; one the
+        # user saved brings back the rest of what they had set.
+        self.export_options.apply_preset_extras(preset)
         self._update_size_estimate()
         self._mark_project_dirty()
         self._notify(f"Applied preset: {name}", "info")
@@ -1309,6 +1318,7 @@ class TrimTab(ctk.CTkFrame):
         if not self.video_path or not self.video_info or not hasattr(self, "timeline"):
             self.size_estimate_text = ""
             self.size_estimate_bytes = 0
+            self.fit_plan = None
             self._emit_state()
             return
         ranges = self._gather_ranges()
@@ -1323,7 +1333,26 @@ class TrimTab(ctk.CTkFrame):
             self.video_info.get("height", 0),
             audio_only=audio_only,
             source_fps=self.video_info.get("fps"),
+            options=opts,
         )
+        self.fit_plan = None
+        target = 0 if audio_only else fit_size.target_bytes(opts)
+        if target and ranges:
+            # Fitted to a size: the limit is the number, and what there
+            # is to show is the frame size and rate that fit it.
+            joined = bool(opts.get("concat")) and len(ranges) > 1 and fmt != "GIF"
+            longest = duration if joined else max(e - s for s, e in ranges)
+            speed = coerce_float(opts.get("speed"), 1.0) or 1.0
+            self.fit_plan = fit_size.plan_fit(
+                fmt, longest / speed, self.video_info.get("width", 0),
+                self.video_info.get("height", 0), self.video_info.get("fps"),
+                target, opts, has_audio=bool(self.video_info.get("has_audio", True)))
+            mb = target / fit_size.MB
+            self.size_estimate_text = (
+                f"at most {mb:g} MB" + ("" if joined or len(ranges) == 1 else " each"))
+            self.size_estimate_bytes = 0
+            self._emit_state()
+            return
         # The formula only knows the frame size; a sample encoded the way
         # the export will be replaces it once measured.
         key = None if audio_only else self._estimate_key(ranges, fmt, opts)
@@ -2201,8 +2230,9 @@ class TrimTab(ctk.CTkFrame):
             try:
                 export = document.get("export") or {}
                 platform = str(export.get("platform", "Custom"))
+                platform = RENAMED.get(platform, platform)
                 self.platform_var.set(
-                    platform if platform in PLATFORM_CHOICES else "Custom",
+                    platform if platform == "Custom" or get_preset(platform) else "Custom",
                 )
                 quality = str(export.get("quality", "Medium"))
                 self.quality_var.set(quality if quality in PRESETS else "Medium")
@@ -2474,6 +2504,23 @@ class TrimTab(ctk.CTkFrame):
         # named) the clips still to come.
         video_path = self.video_path
         source_title = self.source_title
+        # "At most N MB" is per file. Joined parts share one file, so
+        # each gets the share of the limit its length is of the whole.
+        target = 0 if audio_only else fit_size.target_bytes(options)
+        clip_options = [options] * len(ranges)
+        join_options = options
+        if target and concat:
+            total = sum(max(0.0, e - s) for s, e in ranges) or 1.0
+            mb = target / fit_size.MB
+            clip_options = [
+                {**options, "export_target_mb": mb * 0.97 * max(0.0, e - s) / total}
+                for s, e in ranges]
+            speed = coerce_float(options.get("speed"), 1.0) or 1.0
+            plan = fit_size.plan_fit(
+                "MP4", total / speed, (self.video_info or {}).get("width", 0),
+                (self.video_info or {}).get("height", 0),
+                (self.video_info or {}).get("fps"), target, options)
+            join_options = {**options, "export_video_kbps": plan["export_video_kbps"]}
 
         title_suffix = " (joined)" if concat else ""
         # The job answers what the old progress window did, so the worker
@@ -2567,14 +2614,14 @@ class TrimTab(ctk.CTkFrame):
                         result = trim_to_gif(
                             video_path, start, end, preset, output_path,
                             text_layers=layers, image_layers=image_layers,
-                            options=options,
+                            options=clip_options[i - 1],
                             progress_callback=progress_cb, cancel_event=dialog.cancel_event,
                         )
                     else:
                         result = trim_to_video(
                             video_path, start, end, preset, output_path,
                             text_layers=layers, image_layers=image_layers,
-                            options=options,
+                            options=clip_options[i - 1],
                             progress_callback=progress_cb, cancel_event=dialog.cancel_event,
                         )
                     if result and not export_output_ok(result, audio_only):
@@ -2627,7 +2674,7 @@ class TrimTab(ctk.CTkFrame):
                     produced, combined,
                     transition=transition, duration=trans_dur,
                     cancel_event=dialog.cancel_event,
-                    preset_name=preset, options=options,
+                    preset_name=preset, options=join_options,
                 )
                 if dialog.cancel_event.is_set():
                     self._post(stopped)
@@ -2678,7 +2725,8 @@ class TrimTab(ctk.CTkFrame):
                 # from a multi-range export were missing from History.
                 for path in saved or [final_path]:
                     self._record_history(path, fmt, preset, options)
-                dialog.export_complete(final_path)
+                dialog.export_complete(final_path, files=list(saved or [final_path]),
+                                       limit_bytes=target)
                 if join_failed:
                     self._notify(f"Couldn't join the clips into one file, so "
                                  f"the {len(saved)} clips were saved separately.",
