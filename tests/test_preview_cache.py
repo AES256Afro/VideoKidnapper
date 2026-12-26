@@ -68,6 +68,11 @@ def test_thumbnail_strip_is_small_ordered_and_cached(monkeypatch):
     calls = []
 
     def fake_extract(path, ts, max_height=None):
+        # Count only this clip: a worker thread left running by an earlier
+        # Tk test (the media card's thumbnail fetch, say) can call the
+        # patched function with its own video and height on slow runners.
+        if path != "clip.mp4":
+            return None
         calls.append((round(ts, 3), max_height))
         frame = _Frame(int(max_height * 16 / 9), max_height)
         frame.ts = ts
