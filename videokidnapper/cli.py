@@ -10,6 +10,7 @@ a ``git clone``.
 """
 
 import argparse
+import os
 import sys
 from pathlib import Path
 
@@ -244,6 +245,21 @@ def open_in_gui(app, path):
     return True
 
 
+def relaunch_as_new_instance():
+    """Make every copy of the app started from this one unpack itself.
+
+    The one-file build runs from a temp folder that is deleted when it
+    exits, and passes that folder on in its environment. A copy started
+    from here, directly ("Restart now", a portable update) or through the
+    Setup installer, took itself for a helper process and used the same
+    folder: "Failed to load Python DLL" once it was gone, or files going
+    missing while the new copy ran. The app never starts itself as a
+    helper, so this is set once, for everything it launches.
+    """
+    if getattr(sys, "frozen", False):
+        os.environ["PYINSTALLER_RESET_ENVIRONMENT"] = "1"
+
+
 def main():
     """Entry point for both ``python main.py`` and ``videokidnapper`` script.
 
@@ -255,6 +271,7 @@ def main():
     # macOS has no certificate store, see utils.certs.
     from videokidnapper.utils.certs import ensure_ca_bundle
     ensure_ca_bundle()
+    relaunch_as_new_instance()
 
     argv = sys.argv[1:]
     initial_path = gui_open_path(argv)
