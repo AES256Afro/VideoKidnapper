@@ -24,6 +24,7 @@ on:
       - "packaging/inno-setup/**"
       - "packaging/videokidnapper.spec"
       - "videokidnapper/utils/self_update.py"
+      - "videokidnapper/cli.py"
   # Also trigger on manual dispatch so maintainers can rebuild the
   # installer for an existing tag without re-tagging.
   workflow_dispatch:
@@ -153,7 +154,12 @@ jobs:
           if ($before.Count -eq 0) { throw "the installed app did not start" }
           Write-Host "Running before the update: $before"
 
-          # 3. Upgrade exactly as the app does.
+          # 3. Upgrade exactly as the app does. Up to 1.10.0 it also passed on
+          # the variables PyInstaller sets for the running copy, naming a temp
+          # folder that is gone by the time the installer reopens the app.
+          $env:_PYI_ARCHIVE_FILE = $exe
+          $env:_PYI_APPLICATION_HOME_DIR = "$env:TEMP\_MEI-deleted"
+          $env:_PYI_PARENT_PROCESS_LEVEL = "1"
           $upgrade = python -c "from videokidnapper.utils.self_update import installer_args; print('\n'.join(installer_args('x', 'user')[1:]))"
           Write-Host "Installer arguments: $upgrade"
           $log = Join-Path $env:RUNNER_TEMP "upgrade-setup.log"
@@ -161,11 +167,17 @@ jobs:
           if (Test-Path $log) { Get-Content $log -Tail 40 }
           if ($code -ne 0) { throw "the silent upgrade failed (exit $code)" }
 
-          # 4. The old copy closed and the new one opened.
+          # 4. The old copy closed and the new one opened. A working copy is
+          # two processes (launcher and app); one alone is the launcher
+          # showing an error, which used to pass here.
           $after = @()
-          foreach ($i in 1..30) { Start-Sleep -Seconds 2; $after = Running; if ($after.Count -gt 0) { break } }
+          foreach ($i in 1..30) { Start-Sleep -Seconds 2; $after = Running; if ($after.Count -ge 2) { break } }
           Write-Host "Running after the update: $after"
           if ($after.Count -eq 0) { throw "the app did not reopen after the update" }
+          if ($after.Count -eq 1) {
+            $title = (Get-Process -Id $after[0] -ErrorAction SilentlyContinue).MainWindowTitle
+            throw "the reopened app failed to start (window: '$title')"
+          }
           $stale = @($after | Where-Object { $before -contains $_ })
           if ($stale.Count -gt 0) { throw "the old copy was still running: $stale" }
           Get-Process VideoKidnapper -ErrorAction SilentlyContinue | Stop-Process -Force
