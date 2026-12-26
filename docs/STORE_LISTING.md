@@ -47,10 +47,11 @@ Record your screen straight into the editor. Choose from five looks, from a clea
 ### What's new in this version (Store field: "What's new in this version")
 
 User-facing changes only, no repo/doc housekeeping. Update this each
-release. For 1.10.0, which follows the 1.9.1 on the Store, so it also
-carries the main points of 1.9.2 and 1.9.3:
+release (the Store allows 1,500 characters). For 1.10.1, a small fix that
+follows 1.10.0 by a few days, so it keeps the 1.10.0 points:
 
 ```
+- Fixed in 1.10.1: Restart now, after you pick a new look, opens a complete copy of the app. Before, the reopened app could lose some of its files while it ran.
 - New: fit to a size. Pick "at most 10 MB" and every file comes out at or under it, with the frame size, frame rate and compression chosen to fit. The Discord presets use it, at Discord's current 10 MB and 50 MB limits.
 - New: set the resolution, frame rate and compression apart from Quality. Drop a clip to 10 fps without the picture getting rougher. Save the whole page as your own preset.
 - The finished export shows its real size and has Copy file, to paste straight into Discord or Slack.
