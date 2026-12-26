@@ -93,7 +93,12 @@ Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; Tasks: de
 ; In-app updates (videokidnapper/utils/self_update.py) run this installer
 ; with /SILENT /RELAUNCH=1 after the app has closed itself: reopen it as
 ; the user who started the update, even when the install was elevated.
-Filename: "{app}\{#MyAppExeName}"; Flags: nowait runasoriginaluser; Check: RelaunchRequested
+; It goes through cmd to set PYINSTALLER_RESET_ENVIRONMENT: versions up to
+; 1.10.0 start this installer with their own PyInstaller variables in the
+; environment, and the new copy then looked for its files in the old one's
+; deleted temp folder ("Failed to load Python DLL"). [Code] can't set it,
+; because an elevated Setup starts this entry from its unelevated parent.
+Filename: "{cmd}"; Parameters: "/d /c ""set PYINSTALLER_RESET_ENVIRONMENT=1&& start """" ""{app}\{#MyAppExeName}"""""; Flags: nowait runhidden runasoriginaluser; Check: RelaunchRequested
 ; Offer to launch after install — unchecked by default since the user
 ; may have closed the wizard intending to launch later.
 Filename: "{app}\{#MyAppExeName}"; Description: "{cm:LaunchProgram,{#MyAppName}}"; Flags: nowait postinstall skipifsilent unchecked

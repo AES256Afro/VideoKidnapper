@@ -44,10 +44,12 @@ FFmpeg is included. VideoKidnapper is free and open source under the Apache 2.0 
 ### What's new in this version (Store field: "What's new in this version")
 
 User-facing changes since the version live in the Store. The Store is on
-1.9.1 and the next submission is 1.10.0, so this covers 1.9.2, 1.9.3 and
-1.10.0. Rewrite it for each submission.
+1.9.1 and the next submission is 1.10.1, a small fix a few days after
+1.10.0, so this covers 1.9.2 through 1.10.1. The Store allows 1,500
+characters. Rewrite it for each submission.
 
 ```
+- Fixed in 1.10.1: Restart now, after you pick a new look, opens a complete copy of the app. Before, the reopened app could lose some of its files while it ran.
 - New: fit to a size. Pick "at most 10 MB" and every file comes out at or under it, with the frame size, frame rate and compression chosen to fit. The Discord presets use it, at Discord's current 10 MB and 50 MB limits.
 - New: set the resolution, frame rate and compression apart from Quality. Drop a clip to 10 fps without the picture getting rougher. Save the whole page as your own preset.
 - The finished export shows its real size and has Copy file, to paste straight into Discord or Slack.

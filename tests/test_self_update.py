@@ -4,11 +4,14 @@
 
 import hashlib
 import io
+import os
+import sys
 import threading
 from pathlib import Path
 
 import pytest
 
+from videokidnapper import cli
 from videokidnapper.utils import self_update
 from videokidnapper.utils.github_update import build_update_plan
 
@@ -231,3 +234,35 @@ def test_running_from_source_keeps_the_release_route(channel):
 def test_store_still_updates_through_the_store():
     plan = build_update_plan("store", "https://example.test/r", platform_name="win32", frozen=True)
     assert plan.action == "store"
+
+
+# -- reopening the one-file build -------------------------------------------
+
+RESET = "PYINSTALLER_RESET_ENVIRONMENT"
+
+
+@pytest.mark.parametrize("frozen,expected", [(True, "1"), (False, None)])
+def test_copies_started_from_the_frozen_app_unpack_themselves(monkeypatch, frozen, expected):
+    monkeypatch.setenv(RESET, "")  # restored afterwards, whatever the code sets
+    monkeypatch.delenv(RESET)
+    monkeypatch.setattr(sys, "frozen", frozen, raising=False)
+    cli.relaunch_as_new_instance()
+    assert os.environ.get(RESET) == expected
+
+
+def test_the_app_sets_it_before_anything_can_start_a_copy(monkeypatch):
+    calls = []
+    monkeypatch.setattr(cli, "relaunch_as_new_instance", lambda: calls.append("reset"))
+    monkeypatch.setattr(cli, "_cli_main", lambda args: calls.append("run") or 0)
+    monkeypatch.setattr(sys, "argv", ["videokidnapper", "--file", "missing.mp4"])
+    with pytest.raises(SystemExit):
+        cli.main()
+    assert calls == ["reset", "run"]
+
+
+def test_the_installer_reopens_the_app_as_a_new_instance():
+    """Versions up to 1.10.0 don't set it, so their update relies on Setup."""
+    iss = Path(__file__).resolve().parent.parent / "packaging/inno-setup/videokidnapper.iss"
+    entry = next(line for line in iss.read_text(encoding="utf-8").splitlines()
+                 if line.startswith("Filename:") and "Check: RelaunchRequested" in line)
+    assert f"set {RESET}=1&& start" in entry
