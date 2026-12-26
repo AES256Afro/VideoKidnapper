@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format is based on 
 
 ## [Unreleased]
 
+## [1.10.1] - 2026-12-26
+
+> A fix for Windows: after an update installs, the app opens again instead of showing "Failed to load Python DLL".
+
 ### Fixed
 - **The Windows app opens again after an update.** "Restart to update" installed the new version, then showed "Failed to load Python DLL" instead of reopening. Updating from any version since 1.9.2 with the Setup or winget version is covered by the new installer. The portable .exe carries the fix from this version on, so its update to this version can still open badly once: close it and open it again.
 - **"Restart now" after a theme change starts a complete copy.** The one-file Windows build reopened on the old copy's temporary files, which were deleted while it ran.
