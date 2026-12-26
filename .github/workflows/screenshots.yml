@@ -69,6 +69,16 @@ jobs:
           python scripts/capture_screenshots.py
           Get-ChildItem assets/screenshots/*.png | ForEach-Object { Write-Host ("  {0}  {1} bytes" -f $_.Name, $_.Length) }
 
+      - name: Motion-path image (from a real export)
+        shell: pwsh
+        run: python scripts/motion_track_demo.py
+
+      - name: Demo GIF
+        shell: pwsh
+        env:
+          VK_SCREENSHOT_THEME: ${{ github.event.inputs.theme }}
+        run: python scripts/record_demo.py
+
       - name: Store-size versions
         shell: pwsh
         run: python scripts/store_screenshots.py --theme "${{ github.event.inputs.theme }}"
@@ -78,5 +88,6 @@ jobs:
           name: screenshots-${{ github.event.inputs.theme }}
           path: |
             assets/screenshots/*.png
+            assets/screenshots/demo.gif
             assets/store/*.png
           retention-days: 7
