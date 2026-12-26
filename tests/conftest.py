@@ -10,11 +10,16 @@
   real widget sizes. Every root and toplevel is made fully transparent,
   moved off screen and kept off the taskbar the moment it exists, so a
   test run does not flash windows over whatever the developer is doing.
+- **A second try at opening Tk.** GitHub's Windows runners now and then
+  can't read one of Python's own Tcl files for a moment, which failed two
+  unrelated runs. Only that error is retried; a missing display
+  still fails at once.
 """
 
 import os
 import sys
 import tempfile
+import time
 import tkinter
 
 _HOME = tempfile.mkdtemp(prefix="videokidnapper-tests-home-")
@@ -41,5 +46,17 @@ def _hidden(init):
     return wrapper
 
 
-tkinter.Tk.__init__ = _hidden(tkinter.Tk.__init__)
+def _retry_unreadable_tcl(init, attempts=3, pause=1.0):
+    def wrapper(self, *args, **kwargs):
+        for attempt in range(1, attempts + 1):
+            try:
+                return init(self, *args, **kwargs)
+            except tkinter.TclError as exc:
+                if attempt == attempts or "couldn't read file" not in str(exc):
+                    raise
+                time.sleep(pause)
+    return wrapper
+
+
+tkinter.Tk.__init__ = _hidden(_retry_unreadable_tcl(tkinter.Tk.__init__))
 tkinter.Toplevel.__init__ = _hidden(tkinter.Toplevel.__init__)
